@@ -24,6 +24,8 @@ import 'package:sentin8/sentin8.dart';
 class EBankServices {
   final BffApiClient ledger;
   final BffApiClient payments;
+  /// Lending: the borrower's applications, loans, schedules and repayments.
+  final BffApiClient lending;
   /// Open banking rides OpenFin8 - the per-jurisdiction FDX provider
   // surfaces are openfin8-ca/us/uk/eu (here: the Canada deployment the
   // eBank app is scoped to).
@@ -32,13 +34,22 @@ class EBankServices {
   final BffApiClient storage;
   final BffApiClient post;
 
+  /// The customer Auth, proxied through the BFF.
+  ///
+  /// Needed for CIBA approval: `POST /v1/ciba/approve` lives on Auth, not on
+  /// Post, and it derives the approving user from the session. Reaching it
+  /// through the BFF keeps the session cookie/Bearer handling in one place.
+  final BffApiClient auth;
+
   EBankServices._({
     required this.ledger,
     required this.payments,
+    required this.lending,
     required this.openBanking,
     required this.db,
     required this.storage,
     required this.post,
+    required this.auth,
   });
 
   /// Create EBankServices from runtime context + auth state.
@@ -46,15 +57,23 @@ class EBankServices {
     required String bffBaseUrl,
     String? csrfToken,
     String? correlationId,
+    // The BFF session token. The BROWSER leg never needs it (the session
+    // cookie rides along), but NATIVE has no cookie jar: without the bearer
+    // token every proxied call 401s, and the app renders "No accounts yet"
+    // for an account list the ledger actually holds - the exact failure the
+    // Android journey exposed.
+    String? sessionToken,
   }) {
     final base = bffBaseUrl.replaceAll(RegExp(r'/+$'), '');
     return EBankServices._(
-      ledger: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-ledger', csrfToken: csrfToken, correlationId: correlationId),
-      payments: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-payments', csrfToken: csrfToken, correlationId: correlationId),
-      openBanking: BffApiClient(bffBaseUrl: base, serviceName: 'openfin8-ca', csrfToken: csrfToken, correlationId: correlationId),
-      db: BffApiClient(bffBaseUrl: base, serviceName: 'db', csrfToken: csrfToken, correlationId: correlationId),
-      storage: BffApiClient(bffBaseUrl: base, serviceName: 'storage', csrfToken: csrfToken, correlationId: correlationId),
-      post: BffApiClient(bffBaseUrl: base, serviceName: 'post', csrfToken: csrfToken, correlationId: correlationId),
+      ledger: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-ledger', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      payments: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-payments', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      lending: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-lending', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      openBanking: BffApiClient(bffBaseUrl: base, serviceName: 'openfin8-ca', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      db: BffApiClient(bffBaseUrl: base, serviceName: 'db', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      storage: BffApiClient(bffBaseUrl: base, serviceName: 'storage', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      post: BffApiClient(bffBaseUrl: base, serviceName: 'post', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      auth: BffApiClient(bffBaseUrl: base, serviceName: 'auth', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
     );
   }
 }

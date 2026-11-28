@@ -11,7 +11,9 @@ import 'account_detail_page.dart';
 
 /// Parse a balance value from an account map (handles string/num, converts minor→major).
 double _parseBalance(Map<String, dynamic> account) {
-  final val = account['currentBalance'] ?? account['current_balance'] ?? account['balance'];
+  final val = account['currentBalance'] ??
+      account['current_balance'] ??
+      account['balance'];
   if (val == null) return 0;
   double minor;
   if (val is num) {
@@ -40,6 +42,12 @@ class _AccountListPageState extends State<AccountListPage> {
   bool _loading = true;
   String? _selectedAccountId;
 
+  /// Why the list is empty, when the fetch failed. Null when the list is
+  /// empty because the customer genuinely has no accounts - two states the
+  /// old UI rendered identically ("No accounts yet"), which turned a 401
+  /// into "you have no money".
+  String? _error;
+
   @override
   void initState() {
     super.initState();
@@ -47,24 +55,37 @@ class _AccountListPageState extends State<AccountListPage> {
   }
 
   Future<void> _loadAccounts() async {
+    // The fetch is asynchronous and the shell rebuilds its content on every
+    // route/auth change, so this State can be disposed while the request is
+    // in flight. Calling setState on a disposed State throws inside the
+    // framework's error handler and the list silently stays empty - which
+    // looks exactly like "this customer has no accounts", the failure the
+    // Android leg kept reporting while the ledger returned three.
     try {
       final response =
           await widget.appContext.services!.ledger.get('/v1/accounts');
+      if (!mounted) return;
       if (response.isSuccess && response.data != null) {
+        final rows = response.data!['data'] as List<dynamic>? ?? [];
         setState(() {
-          _accounts = response.data!['data'] as List<dynamic>? ?? [];
+          _accounts = rows;
           _loading = false;
+          _error = null;
         });
       } else {
         setState(() {
           _accounts = [];
           _loading = false;
+          _error = 'Could not load your accounts '
+              '(${response.statusCode}). Tap refresh to retry.';
         });
       }
-    } catch (_) {
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
         _accounts = [];
         _loading = false;
+        _error = 'Could not load your accounts ($e). Tap refresh to retry.';
       });
     }
   }
@@ -93,7 +114,11 @@ class _AccountListPageState extends State<AccountListPage> {
 
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      // The shell hands this page a BOUNDED height (it is the page's job to
+      // scroll), so the body scrolls itself. SingleChildScrollView takes the
+      // padding directly, which keeps this a direct swap for the old Padding
+      // that relied on the shell's scroll view.
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,24 +126,34 @@ class _AccountListPageState extends State<AccountListPage> {
             const Text('Accounts', style: Sentin8Text.headlineLarge),
             const SizedBox(height: Sentin8Spacing.lg),
             if (_accounts.isEmpty)
-              const GlassPanel(
+              GlassPanel(
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.inbox_outlined,
-                          size: 48, color: Sentin8Colors.textSecondary),
-                      SizedBox(height: Sentin8Spacing.md),
-                      Text('No accounts yet', style: Sentin8Text.headlineMedium),
+                      Icon(
+                        _error == null
+                            ? Icons.inbox_outlined
+                            : Icons.error_outline,
+                        size: 48,
+                        color: _error == null
+                            ? Sentin8Colors.textSecondary
+                            : Sentin8Colors.error,
+                      ),
+                      const SizedBox(height: Sentin8Spacing.md),
+                      Text(
+                        _error ?? 'No accounts yet',
+                        style: Sentin8Text.headlineMedium,
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),
               )
             else
-              // The shell wraps this page in a SingleChildScrollView with a
-              // minHeight constraint, so the vertical space is unbounded.
-              // Use shrinkWrap + NeverScrollableScrollPhysics so the list
-              // lays out inside the scroll view without requiring an
-              // Expanded (which would assert with infinite height).
+              // This page scrolls itself (see the body above), so no
+              // vertical flex is available here. shrinkWrap +
+              // NeverScrollableScrollPhysics lets the list lay out inside the
+              // page's scroll view rather than competing with it.
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -150,8 +185,7 @@ class _AccountListPageState extends State<AccountListPage> {
                         child: GlassPanel(
                           padding: const EdgeInsets.all(Sentin8Spacing.md),
                           child: ListTile(
-                            leading: Icon(
-                                productIconForType(productType),
+                            leading: Icon(productIconForType(productType),
                                 color: Sentin8Colors.primary),
                             title: Text(name, style: Sentin8Text.bodyLarge),
                             subtitle: Text('$type · $denom',
@@ -159,14 +193,14 @@ class _AccountListPageState extends State<AccountListPage> {
                             trailing: Text(
                               '\$${balance.toDouble().toStringAsFixed(2)}',
                               style: Sentin8Text.bodyLarge,
-                              ),
                             ),
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),

@@ -37,7 +37,8 @@ class _TransferPageState extends State<TransferPage> {
 
   Future<void> _loadAccounts() async {
     try {
-      final response = await widget.appContext.services!.ledger.get('/v1/accounts');
+      final response =
+          await widget.appContext.services!.ledger.get('/v1/accounts');
       if (response.isSuccess && response.data != null) {
         setState(() {
           _accounts = response.data!['data'] as List<dynamic>? ?? [];
@@ -58,7 +59,9 @@ class _TransferPageState extends State<TransferPage> {
   }
 
   Future<void> _submitTransfer() async {
-    if (_fromAccount == null || _toAccount == null || _amountController.text.isEmpty) {
+    if (_fromAccount == null ||
+        _toAccount == null ||
+        _amountController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill in all fields')),
       );
@@ -105,7 +108,9 @@ class _TransferPageState extends State<TransferPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Transfer failed: ${response.error ?? 'Unknown error'}')),
+            SnackBar(
+                content: Text(
+                    'Transfer failed: ${response.error ?? 'Unknown error'}')),
           );
         }
       }
@@ -131,9 +136,8 @@ class _TransferPageState extends State<TransferPage> {
   /// user sees a meaningful name even when Ledger doesn't return one
   /// (e.g. for accounts opened via the eBank product flow).
   Widget _accountLabel(Map<String, dynamic> a) {
-    final productType = a['productType'] as String? ??
-        a['accountType'] as String? ??
-        '';
+    final productType =
+        a['productType'] as String? ?? a['accountType'] as String? ?? '';
     final name = a['nickname'] as String? ??
         a['name'] as String? ??
         _prettyProductType(productType);
@@ -174,13 +178,14 @@ class _TransferPageState extends State<TransferPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,11 +200,13 @@ class _TransferPageState extends State<TransferPage> {
                   const SizedBox(height: Sentin8Spacing.xs),
                   DropdownButtonFormField<String>(
                     value: _fromAccount,
-                    decoration: const InputDecoration(hintText: 'Select source account'),
+                    decoration: const InputDecoration(
+                        hintText: 'Select source account'),
                     items: _accounts.map((account) {
                       final a = account as Map<String, dynamic>;
                       final id = a['id'] as String? ?? '';
-                      return DropdownMenuItem(value: id, child: _accountLabel(a));
+                      return DropdownMenuItem(
+                          value: id, child: _accountLabel(a));
                     }).toList(),
                     onChanged: (v) => setState(() => _fromAccount = v),
                   ),
@@ -208,11 +215,13 @@ class _TransferPageState extends State<TransferPage> {
                   const SizedBox(height: Sentin8Spacing.xs),
                   DropdownButtonFormField<String>(
                     value: _toAccount,
-                    decoration: const InputDecoration(hintText: 'Select destination account'),
+                    decoration: const InputDecoration(
+                        hintText: 'Select destination account'),
                     items: _accounts.map((account) {
                       final a = account as Map<String, dynamic>;
                       final id = a['id'] as String? ?? '';
-                      return DropdownMenuItem(value: id, child: _accountLabel(a));
+                      return DropdownMenuItem(
+                          value: id, child: _accountLabel(a));
                     }).toList(),
                     onChanged: (v) => setState(() => _toAccount = v),
                   ),
@@ -221,7 +230,8 @@ class _TransferPageState extends State<TransferPage> {
                   const SizedBox(height: Sentin8Spacing.xs),
                   TextField(
                     controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       hintText: '0.00',
                       prefixText: '\$ ',
@@ -234,8 +244,10 @@ class _TransferPageState extends State<TransferPage> {
                       onPressed: _submitting ? null : _submitTransfer,
                       child: _submitting
                           ? const SizedBox(
-                              height: 20, width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
                             )
                           : const Text('Submit Transfer'),
                     ),

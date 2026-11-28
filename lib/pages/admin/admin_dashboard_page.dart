@@ -53,7 +53,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -93,7 +94,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     width: 160,
                     child: Text(entry.key, style: Sentin8Text.labelSmall),
                   ),
-                  Expanded(child: Text(entry.value.toString(), style: Sentin8Text.bodyMedium)),
+                  Expanded(
+                      child: Text(entry.value.toString(),
+                          style: Sentin8Text.bodyMedium)),
                 ],
               ),
             );
@@ -108,9 +111,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Environment Variables (Secret References)', style: Sentin8Text.headlineMedium),
+          const Text('Environment Variables (Secret References)',
+              style: Sentin8Text.headlineMedium),
           const SizedBox(height: Sentin8Spacing.md),
-          const Text('No secret references configured.', style: Sentin8Text.labelSmall),
+          const Text('No secret references configured.',
+              style: Sentin8Text.labelSmall),
           const SizedBox(height: Sentin8Spacing.xs),
           const Text(
             'Secret values are never displayed. Only the name and version are shown.',
@@ -137,11 +142,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           const SizedBox(height: Sentin8Spacing.md),
           Row(
             children: [
-              const SizedBox(width: 160, child: Text('Registration Status', style: Sentin8Text.labelSmall)),
+              const SizedBox(
+                  width: 160,
+                  child: Text('Registration Status',
+                      style: Sentin8Text.labelSmall)),
               Expanded(
                 child: Row(
                   children: [
-                    Icon(Icons.check_circle, color: Sentin8Colors.success, size: 16),
+                    Icon(Icons.check_circle,
+                        color: Sentin8Colors.success, size: 16),
                     const SizedBox(width: Sentin8Spacing.xs),
                     const Text('Registered', style: Sentin8Text.bodyMedium),
                   ],

@@ -34,7 +34,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   void initState() {
     super.initState();
-    final params = (widget.product['parameters'] as Map<String, dynamic>?) ?? {};
+    final params =
+        (widget.product['parameters'] as Map<String, dynamic>?) ?? {};
     _currency = params['denomination'] as String? ?? 'CAD';
     // Default the nickname to the product name so the user has a
     // sensible starting point (e.g. "iBank Checking"). They can
@@ -67,7 +68,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       // Only eBank calls this - the app decides which services it needs.
       await widget.appContext.ensureLedgerCustomer();
 
-      final productType = widget.product['productType'] ?? widget.product['type'] ?? '';
+      final productType =
+          widget.product['productType'] ?? widget.product['type'] ?? '';
       final productId = widget.product['id'] ?? '';
 
       final response = await widget.appContext.services!.ledger.post(
@@ -95,7 +97,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to open account: ${response.error ?? 'Unknown error'}')),
+            SnackBar(
+                content: Text(
+                    'Failed to open account: ${response.error ?? 'Unknown error'}')),
           );
         }
       }
@@ -113,13 +117,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
-    final name = product['name'] as String? ?? product['productName'] as String? ?? 'Product';
-    final type = product['productType'] as String? ?? product['type'] as String? ?? '';
+    final name = product['name'] as String? ??
+        product['productName'] as String? ??
+        'Product';
+    final type =
+        product['productType'] as String? ?? product['type'] as String? ?? '';
     final params = (product['parameters'] as Map<String, dynamic>?) ?? {};
 
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +135,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Sentin8Colors.primary),
+                  icon: const Icon(Icons.arrow_back,
+                      color: Sentin8Colors.primary),
                   onPressed: widget.onBack ?? () => Navigator.pop(context),
                 ),
                 const SizedBox(width: Sentin8Spacing.sm),
@@ -144,23 +152,33 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 children: [
                   if (type.isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Sentin8Spacing.sm, vertical: Sentin8Spacing.xs),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Sentin8Spacing.sm,
+                          vertical: Sentin8Spacing.xs),
                       decoration: BoxDecoration(
                         color: Sentin8Colors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(_prettyType(type), style: const TextStyle(color: Sentin8Colors.primary, fontSize: 12)),
+                      child: Text(_prettyType(type),
+                          style: const TextStyle(
+                              color: Sentin8Colors.primary, fontSize: 12)),
                     ),
                   const SizedBox(height: Sentin8Spacing.md),
                   ..._keyInfoEntries(type, params).map((entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 180, child: Text(entry.$1, style: Sentin8Text.labelSmall)),
-                        Expanded(child: Text(entry.$2, style: Sentin8Text.bodyMedium)),
-                      ],
-                    ),
-                  )),
+                        padding:
+                            const EdgeInsets.only(bottom: Sentin8Spacing.xs),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                                width: 180,
+                                child: Text(entry.$1,
+                                    style: Sentin8Text.labelSmall)),
+                            Expanded(
+                                child: Text(entry.$2,
+                                    style: Sentin8Text.bodyMedium)),
+                          ],
+                        ),
+                      )),
                 ],
               ),
             ),
@@ -178,7 +196,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   // as a sensible default. The customer can keep, edit,
                   // or clear it; clearing makes it required (enforced in
                   // _openAccount).
-                  const Text('Account Name (Nickname)', style: Sentin8Text.labelSmall),
+                  const Text('Account Name (Nickname)',
+                      style: Sentin8Text.labelSmall),
                   const SizedBox(height: Sentin8Spacing.xs),
                   TextField(
                     controller: _accountNameController,
@@ -200,12 +219,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       isDense: true,
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'CAD', child: Text('CAD - Canadian Dollar')),
-                      DropdownMenuItem(value: 'USD', child: Text('USD - US Dollar')),
+                      DropdownMenuItem(
+                          value: 'CAD', child: Text('CAD - Canadian Dollar')),
+                      DropdownMenuItem(
+                          value: 'USD', child: Text('USD - US Dollar')),
                       DropdownMenuItem(value: 'EUR', child: Text('EUR - Euro')),
-                      DropdownMenuItem(value: 'GBP', child: Text('GBP - British Pound')),
-                      DropdownMenuItem(value: 'AUD', child: Text('AUD - Australian Dollar')),
-                      DropdownMenuItem(value: 'AED', child: Text('AED - UAE Dirham')),
+                      DropdownMenuItem(
+                          value: 'GBP', child: Text('GBP - British Pound')),
+                      DropdownMenuItem(
+                          value: 'AUD', child: Text('AUD - Australian Dollar')),
+                      DropdownMenuItem(
+                          value: 'AED', child: Text('AED - UAE Dirham')),
                     ],
                     onChanged: (v) => setState(() => _currency = v ?? 'CAD'),
                   ),
@@ -218,8 +242,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       onPressed: _opening ? null : _openAccount,
                       child: _opening
                           ? const SizedBox(
-                              height: 20, width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
                             )
                           : const Text('Open Account'),
                     ),
@@ -252,7 +278,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     };
   }
 
-  List<(String, String)> _keyInfoEntries(String type, Map<String, dynamic> params) {
+  List<(String, String)> _keyInfoEntries(
+      String type, Map<String, dynamic> params) {
     final info = <(String, String)>[];
     info.add(('Currency', params['denomination'] as String? ?? 'CAD'));
 
@@ -275,14 +302,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         }
         final minDeposit = params['minimum_deposit'];
         if (minDeposit != null) info.add(('Minimum Deposit', '\$$minDeposit'));
-        final withdrawalLimits = params['tiered_daily_withdrawal_limits'] as Map<String, dynamic>?;
+        final withdrawalLimits =
+            params['tiered_daily_withdrawal_limits'] as Map<String, dynamic>?;
         if (withdrawalLimits != null && withdrawalLimits.isNotEmpty) {
-          info.add(('Daily Withdrawal Limit', '\$${withdrawalLimits.values.first}'));
+          info.add(
+              ('Daily Withdrawal Limit', '\$${withdrawalLimits.values.first}'));
         }
         final minBalFee = params['minimum_balance_fee'];
-        if (minBalFee != null) info.add(('Minimum Balance Fee', '\$$minBalFee'));
+        if (minBalFee != null)
+          info.add(('Minimum Balance Fee', '\$$minBalFee'));
         final inactivityFee = params['inactivity_fee'];
-        if (inactivityFee != null) info.add(('Inactivity Fee', '\$$inactivityFee'));
+        if (inactivityFee != null)
+          info.add(('Inactivity Fee', '\$$inactivityFee'));
 
       case 'credit_card':
         final creditLimit = params['credit_limit'];
@@ -323,7 +354,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         final termUnit = params['term_unit'];
         if (termUnit != null) info.add(('Term Unit', termUnit.toString()));
         final depositPeriod = params['deposit_period'];
-        if (depositPeriod != null) info.add(('Deposit Period', '$depositPeriod'));
+        if (depositPeriod != null)
+          info.add(('Deposit Period', '$depositPeriod'));
     }
 
     return info;

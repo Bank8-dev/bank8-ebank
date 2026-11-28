@@ -45,6 +45,13 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         "bank8:payments:payments:read".to_string(),
         "bank8:payments:payments:write".to_string(),
         "bank8:payments:routing:read".to_string(),
+        // Lending - the borrower's own loans. Deliberately NOT the staff
+        // write surface (products, applications decisions, collections):
+        // a customer may read their loans, open one, and repay it through
+        // their own account, and nothing more.
+        "bank8:lending:loans:read".to_string(),
+        "bank8:lending:loans:write".to_string(),
+        "bank8:lending:schedules:read".to_string(),
         "openfin8:ca:provider:read".to_string(),
         "openfin8:ca:provider:write".to_string(),
         "openfin8:ca:admin".to_string(),
@@ -56,6 +63,7 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
     allowed_services: vec![
         "ledger".to_string(),
         "payments".to_string(),
+        "lending".to_string(),
         "fdx".to_string(),
         "db".to_string(),
         "storage".to_string(),

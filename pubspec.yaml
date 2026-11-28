@@ -23,6 +23,10 @@ dependencies:
   path_provider: ^2.1.4
   sentin8:
     path: ../../sentin8/sentin8-flutter
+  app_links: ^7.2.2
+  pointycastle: ^4.0.0
+  crypto: ^3.0.8
+  flutter_local_notifications: ^23.0.4
 
 dev_dependencies:
   flutter_test:
@@ -30,8 +34,23 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
+  patrol: ^4.12.0
 
 flutter:
   uses-material-design: true
   assets:
     - assets/logos/
+
+# Patrol native test configuration.
+#
+# `android.package_name` is NOT optional: the CLI uses it both to locate the
+# built APK and to build the instrumentation command. It must match
+# `applicationId` in android/app/build.gradle.kts and the `package` of
+# android/app/src/androidTest/.../MainActivityTest.java.
+#
+# Tests live in patrol_test/ (the default). The legacy integration_test/ leg is
+# kept so `E2E_ANDROID_DRIVER=integration` still works while Patrol beds in.
+patrol:
+  app_name: eBank
+  android:
+    package_name: com.bank8.ebank

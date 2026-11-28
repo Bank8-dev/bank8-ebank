@@ -21,3 +21,9 @@ ios/.symlinks/
 *.iml
 .metadata
 .DS_Store
+
+# Patrol: generated test bundle (contains the resolved dart-defines) and the
+# git-ignored secrets file. Never commit either - the bundle embeds whatever
+# E2E_APP_ORIGIN and tokens the run used.
+**/test_bundle.dart
+.patrol.env

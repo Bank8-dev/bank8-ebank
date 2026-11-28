@@ -40,7 +40,8 @@ class _ProductCatalogPageState extends State<ProductCatalogPage> {
       print('[eBank] Products: loading from /v1/products');
       final response =
           await widget.appContext.services!.ledger.get('/v1/products');
-      print('[eBank] Products: response status=${response.statusCode} isSuccess=${response.isSuccess}');
+      print(
+          '[eBank] Products: response status=${response.statusCode} isSuccess=${response.isSuccess}');
       if (response.isSuccess && response.data != null) {
         final products = response.data!['data'] as List<dynamic>? ?? [];
         print('[eBank] Products: got ${products.length} products');
@@ -88,7 +89,7 @@ class _ProductCatalogPageState extends State<ProductCatalogPage> {
 
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,12 +101,10 @@ class _ProductCatalogPageState extends State<ProductCatalogPage> {
               style: Sentin8Text.bodyMedium,
             ),
             const SizedBox(height: Sentin8Spacing.lg),
-            // The shell wraps the page in a SingleChildScrollView with a
-            // minHeight constraint, so the vertical space is unbounded.
-            // Use shrinkWrap + NeverScrollableScrollPhysics on the
-            // ListView so it lays out inside the scroll view without
-            // requiring an Expanded (which would assert with infinite
-            // height).
+            // This page scrolls itself (see the body above), so no vertical
+            // flex is available here. shrinkWrap +
+            // NeverScrollableScrollPhysics lets the list lay out inside the
+            // page's scroll view rather than competing with it.
             if (_products.isEmpty)
               const GlassPanel(
                 child: Center(
@@ -119,8 +118,7 @@ class _ProductCatalogPageState extends State<ProductCatalogPage> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _products.length,
                 itemBuilder: (context, index) {
-                  final product =
-                      _products[index] as Map<String, dynamic>;
+                  final product = _products[index] as Map<String, dynamic>;
                   return _buildProductCard(product);
                 },
               ),
@@ -203,7 +201,8 @@ class _ProductCatalogPageState extends State<ProductCatalogPage> {
                     onPressed: () {
                       setState(() => _selectedProduct = product);
                       final slug = product['slug'] ?? product['name'] ?? '';
-                      if (slug is String && slug.isNotEmpty) pushRoute('/products/$slug');
+                      if (slug is String && slug.isNotEmpty)
+                        pushRoute('/products/$slug');
                     },
                     child: const Text('Open Account'),
                   ),

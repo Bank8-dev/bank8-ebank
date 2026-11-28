@@ -26,8 +26,10 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
   @override
   void initState() {
     super.initState();
-    _providersHook = OpenBankingProvidersHook(widget.appContext.services!.openBanking);
-    _recipientsHook = OpenBankingRecipientsHook(widget.appContext.services!.openBanking);
+    _providersHook =
+        OpenBankingProvidersHook(widget.appContext.services!.openBanking);
+    _recipientsHook =
+        OpenBankingRecipientsHook(widget.appContext.services!.openBanking);
     _providersHook.fetch();
     _recipientsHook.fetch();
   }
@@ -44,11 +46,13 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Sentin8Colors.primary),
+                  icon: const Icon(Icons.arrow_back,
+                      color: Sentin8Colors.primary),
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: Sentin8Spacing.sm),
-                const Text('Open Banking Provider Admin', style: Sentin8Text.headlineLarge),
+                const Text('Open Banking Provider Admin',
+                    style: Sentin8Text.headlineLarge),
               ],
             ),
             const SizedBox(height: Sentin8Spacing.lg),
@@ -77,7 +81,8 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
               _infoRow('Brand Name', data['brandName'] as String? ?? 'eBank'),
               _infoRow('Issuer URL', data['issuer'] as String? ?? ' - '),
               _infoRow('JWKS URL', data['jwksUri'] as String? ?? ' - '),
-              _infoRow('FDX Protocol Version', data['fdxVersion'] as String? ?? '6.5'),
+              _infoRow('FDX Protocol Version',
+                  data['fdxVersion'] as String? ?? '6.5'),
               _infoRow('Status', data['status'] as String? ?? 'available'),
             ],
           ),
@@ -95,10 +100,12 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Registered Recipients', style: Sentin8Text.headlineMedium),
+              const Text('Registered Recipients',
+                  style: Sentin8Text.headlineMedium),
               const SizedBox(height: Sentin8Spacing.md),
               if (recipients.isEmpty)
-                const Text('No registered recipients.', style: Sentin8Text.bodyMedium)
+                const Text('No registered recipients.',
+                    style: Sentin8Text.bodyMedium)
               else
                 ...recipients.map((r) {
                   final name = r['clientName'] as String? ?? 'Unknown';
@@ -107,9 +114,11 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
                     child: ListTile(
-                      leading: const Icon(Icons.business, color: Sentin8Colors.primary),
+                      leading: const Icon(Icons.business,
+                          color: Sentin8Colors.primary),
                       title: Text(name, style: Sentin8Text.bodyMedium),
-                      subtitle: Text('$clientId · $status', style: Sentin8Text.labelSmall),
+                      subtitle: Text('$clientId · $status',
+                          style: Sentin8Text.labelSmall),
                       dense: true,
                     ),
                   );
@@ -131,7 +140,8 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
           Row(
             children: [
               Expanded(
-                child: _buildStatCard('Active Consents', '0', Sentin8Colors.success),
+                child: _buildStatCard(
+                    'Active Consents', '0', Sentin8Colors.success),
               ),
               const SizedBox(width: Sentin8Spacing.sm),
               Expanded(
@@ -139,7 +149,8 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
               ),
               const SizedBox(width: Sentin8Spacing.sm),
               Expanded(
-                child: _buildStatCard('Authorization Rate', ' - ', Sentin8Colors.primary),
+                child: _buildStatCard(
+                    'Authorization Rate', ' - ', Sentin8Colors.primary),
               ),
             ],
           ),
@@ -163,8 +174,11 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
       ),
       child: Column(
         children: [
-          Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color)),
-          Text(label, style: Sentin8Text.labelSmall, textAlign: TextAlign.center),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 24, fontWeight: FontWeight.bold, color: color)),
+          Text(label,
+              style: Sentin8Text.labelSmall, textAlign: TextAlign.center),
         ],
       ),
     );
@@ -175,7 +189,8 @@ class _AdminOpenBankingPageState extends State<AdminOpenBankingPage> {
       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
       child: Row(
         children: [
-          SizedBox(width: 160, child: Text(label, style: Sentin8Text.labelSmall)),
+          SizedBox(
+              width: 160, child: Text(label, style: Sentin8Text.labelSmall)),
           Expanded(child: Text(value, style: Sentin8Text.bodyMedium)),
         ],
       ),

@@ -16,16 +16,19 @@ class OpenBankingConsentDashboardPage extends StatefulWidget {
   const OpenBankingConsentDashboardPage({super.key, required this.appContext});
 
   @override
-  State<OpenBankingConsentDashboardPage> createState() => _OpenBankingConsentDashboardPageState();
+  State<OpenBankingConsentDashboardPage> createState() =>
+      _OpenBankingConsentDashboardPageState();
 }
 
-class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDashboardPage> {
+class _OpenBankingConsentDashboardPageState
+    extends State<OpenBankingConsentDashboardPage> {
   late OpenBankingConsentsHook _consentsHook;
 
   @override
   void initState() {
     super.initState();
-    _consentsHook = OpenBankingConsentsHook(widget.appContext.services!.openBanking);
+    _consentsHook =
+        OpenBankingConsentsHook(widget.appContext.services!.openBanking);
     _consentsHook.fetch();
   }
 
@@ -39,7 +42,9 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
           'They will no longer be able to access your account data.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Sentin8Colors.error),
@@ -55,8 +60,11 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? 'Consent revoked successfully' : 'Failed to revoke consent'),
-          backgroundColor: success ? Sentin8Colors.success : Sentin8Colors.error,
+          content: Text(success
+              ? 'Consent revoked successfully'
+              : 'Failed to revoke consent'),
+          backgroundColor:
+              success ? Sentin8Colors.success : Sentin8Colors.error,
         ),
       );
     }
@@ -71,7 +79,8 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Data Sharing Consents', style: Sentin8Text.headlineLarge),
+            const Text('Data Sharing Consents',
+                style: Sentin8Text.headlineLarge),
             const SizedBox(height: Sentin8Spacing.sm),
             const Text(
               'Manage who has access to your financial data. '
@@ -83,12 +92,15 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
               listenable: _consentsHook,
               builder: (_, __) {
                 if (_consentsHook.state.isLoading) {
-                  return const Center(child: CircularProgressIndicator(color: Sentin8Colors.primary));
+                  return const Center(
+                      child: CircularProgressIndicator(
+                          color: Sentin8Colors.primary));
                 }
 
                 if (_consentsHook.state.error != null) {
                   return GlassPanel(
-                    child: Text('Error: ${_consentsHook.state.error}', style: const TextStyle(color: Sentin8Colors.error)),
+                    child: Text('Error: ${_consentsHook.state.error}',
+                        style: const TextStyle(color: Sentin8Colors.error)),
                   );
                 }
 
@@ -98,11 +110,14 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
                     child: Center(
                       child: Column(
                         children: [
-                          Icon(Icons.shield_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                          Icon(Icons.shield_outlined,
+                              size: 48, color: Sentin8Colors.textSecondary),
                           SizedBox(height: Sentin8Spacing.md),
-                          Text('No active data sharing', style: Sentin8Text.headlineMedium),
+                          Text('No active data sharing',
+                              style: Sentin8Text.headlineMedium),
                           SizedBox(height: Sentin8Spacing.xs),
-                          Text('You have not shared data with any recipients.', style: Sentin8Text.bodyMedium),
+                          Text('You have not shared data with any recipients.',
+                              style: Sentin8Text.bodyMedium),
                         ],
                       ),
                     ),
@@ -127,13 +142,15 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
   }
 
   Widget _buildConsentCard(Map<String, dynamic> consent) {
-    final recipientName = consent['recipientName'] as String? ?? 'Unknown Recipient';
+    final recipientName =
+        consent['recipientName'] as String? ?? 'Unknown Recipient';
     final recipientId = consent['recipientId'] as String? ?? '';
     final scopes = (consent['scopes'] as List<dynamic>?)?.cast<String>() ?? [];
     final status = consent['status'] as String? ?? 'ACTIVE';
     final createdAt = consent['createdAt'] as String? ?? '';
     final expiresAt = consent['expiresAt'] as String?;
-    final consentId = consent['consentId'] as String? ?? consent['id'] as String? ?? '';
+    final consentId =
+        consent['consentId'] as String? ?? consent['id'] as String? ?? '';
     final isActive = status == 'ACTIVE';
 
     return Padding(
@@ -158,16 +175,21 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Sentin8Spacing.sm, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Sentin8Spacing.sm, vertical: 2),
                   decoration: BoxDecoration(
-                    color: isActive ? Sentin8Colors.success.withValues(alpha: 0.1) : Sentin8Colors.textSecondary.withValues(alpha: 0.1),
+                    color: isActive
+                        ? Sentin8Colors.success.withValues(alpha: 0.1)
+                        : Sentin8Colors.textSecondary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     status,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isActive ? Sentin8Colors.success : Sentin8Colors.textSecondary,
+                      color: isActive
+                          ? Sentin8Colors.success
+                          : Sentin8Colors.textSecondary,
                     ),
                   ),
                 ),
@@ -177,11 +199,15 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
               const SizedBox(height: Sentin8Spacing.sm),
               Wrap(
                 spacing: 4,
-                children: scopes.map((scope) => Chip(
-                  label: Text(scope, style: const TextStyle(fontSize: 10)),
-                  padding: EdgeInsets.zero,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                )).toList(),
+                children: scopes
+                    .map((scope) => Chip(
+                          label:
+                              Text(scope, style: const TextStyle(fontSize: 10)),
+                          padding: EdgeInsets.zero,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ))
+                    .toList(),
               ),
             ],
             const SizedBox(height: Sentin8Spacing.xs),
@@ -194,7 +220,8 @@ class _OpenBankingConsentDashboardPageState extends State<OpenBankingConsentDash
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: () => _revokeConsent(consentId),
-                  style: OutlinedButton.styleFrom(foregroundColor: Sentin8Colors.error),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: Sentin8Colors.error),
                   child: const Text('Revoke Access'),
                 ),
               ),

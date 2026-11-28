@@ -91,7 +91,8 @@ class _StatementsPageState extends State<StatementsPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -109,9 +110,11 @@ class _StatementsPageState extends State<StatementsPage> {
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.description_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                      Icon(Icons.description_outlined,
+                          size: 48, color: Sentin8Colors.textSecondary),
                       SizedBox(height: Sentin8Spacing.md),
-                      Text('No statements available', style: Sentin8Text.headlineMedium),
+                      Text('No statements available',
+                          style: Sentin8Text.headlineMedium),
                     ],
                   ),
                 ),
@@ -121,22 +124,27 @@ class _StatementsPageState extends State<StatementsPage> {
                 child: ListView.builder(
                   itemCount: _statements.length,
                   itemBuilder: (context, index) {
-                    final statement = _statements[index] as Map<String, dynamic>;
-                    final period = statement['period'] as String? ?? 'Statement';
+                    final statement =
+                        _statements[index] as Map<String, dynamic>;
+                    final period =
+                        statement['period'] as String? ?? 'Statement';
                     final date = statement['date'] as String? ?? '';
                     final size = statement['sizeBytes'] as int?;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
                       child: ListTile(
-                        leading: const Icon(Icons.description, color: Sentin8Colors.primary),
+                        leading: const Icon(Icons.description,
+                            color: Sentin8Colors.primary),
                         title: Text(period, style: Sentin8Text.bodyMedium),
                         subtitle: Text(
-                          date + (size != null ? ' · ${_formatSize(size)}' : ''),
+                          date +
+                              (size != null ? ' · ${_formatSize(size)}' : ''),
                           style: Sentin8Text.labelSmall,
                         ),
                         trailing: IconButton(
-                          icon: const Icon(Icons.download, color: Sentin8Colors.primary),
+                          icon: const Icon(Icons.download,
+                              color: Sentin8Colors.primary),
                           onPressed: () => _downloadStatement(statement),
                         ),
                       ),

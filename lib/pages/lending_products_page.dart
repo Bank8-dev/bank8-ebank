@@ -32,7 +32,8 @@ class _LendingProductsState extends State<LendingProductsPage> {
 
   Future<void> _loadLendingAccounts() async {
     try {
-      final response = await widget.appContext.services!.ledger.get('/v1/accounts');
+      final response =
+          await widget.appContext.services!.ledger.get('/v1/accounts');
       if (response.isSuccess && response.data != null) {
         final accounts = (response.data!['data'] as List<dynamic>?)
                 ?.map((e) => e as Map<String, dynamic>)
@@ -52,7 +53,9 @@ class _LendingProductsState extends State<LendingProductsPage> {
   }
 
   bool _isLendingType(Map<String, dynamic> account) {
-    final type = (account['accountType'] ?? account['productType'] ?? '').toString().toUpperCase();
+    final type = (account['accountType'] ?? account['productType'] ?? '')
+        .toString()
+        .toUpperCase();
     return type.contains('LOAN') ||
         type.contains('CREDIT_CARD') ||
         type.contains('MORTGAGE') ||
@@ -65,7 +68,8 @@ class _LendingProductsState extends State<LendingProductsPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -88,11 +92,14 @@ class _LendingProductsState extends State<LendingProductsPage> {
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.credit_card_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                      Icon(Icons.credit_card_outlined,
+                          size: 48, color: Sentin8Colors.textSecondary),
                       SizedBox(height: Sentin8Spacing.md),
-                      Text('No lending products yet', style: Sentin8Text.headlineMedium),
+                      Text('No lending products yet',
+                          style: Sentin8Text.headlineMedium),
                       SizedBox(height: Sentin8Spacing.xs),
-                      Text('Open a product from the Products catalog.', style: Sentin8Text.bodyMedium),
+                      Text('Open a product from the Products catalog.',
+                          style: Sentin8Text.bodyMedium),
                     ],
                   ),
                 ),
@@ -102,7 +109,8 @@ class _LendingProductsState extends State<LendingProductsPage> {
                 child: ListView.builder(
                   itemCount: _lendingAccounts.length,
                   itemBuilder: (context, index) {
-                    final account = _lendingAccounts[index] as Map<String, dynamic>;
+                    final account =
+                        _lendingAccounts[index] as Map<String, dynamic>;
                     return _buildLendingCard(account);
                   },
                 ),
@@ -114,9 +122,11 @@ class _LendingProductsState extends State<LendingProductsPage> {
   }
 
   Widget _buildLendingCard(Map<String, dynamic> account) {
-    final type = (account['accountType'] ?? account['productType'] ?? '').toString();
+    final type =
+        (account['accountType'] ?? account['productType'] ?? '').toString();
     final name = account['nickname'] ?? account['name'] ?? type;
-    final balance = (account['currentBalance'] ?? account['balance'] ?? 0) as num;
+    final balance =
+        (account['currentBalance'] ?? account['balance'] ?? 0) as num;
     final limit = account['creditLimit'] as num?;
     final utilization = limit != null && limit.toDouble() > 0
         ? (balance.toDouble() / limit.toDouble() * 100).round()
@@ -145,9 +155,11 @@ class _LendingProductsState extends State<LendingProductsPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('\$${balance.toDouble().toStringAsFixed(2)}', style: Sentin8Text.bodyLarge),
+                    Text('\$${balance.toDouble().toStringAsFixed(2)}',
+                        style: Sentin8Text.bodyLarge),
                     if (account['status'] != null)
-                      Text(account['status'].toString(), style: Sentin8Text.labelSmall),
+                      Text(account['status'].toString(),
+                          style: Sentin8Text.labelSmall),
                   ],
                 ),
               ],
@@ -156,14 +168,17 @@ class _LendingProductsState extends State<LendingProductsPage> {
               const SizedBox(height: Sentin8Spacing.sm),
               Row(
                 children: [
-                  Text('Limit: \$${limit.toDouble().toStringAsFixed(0)}', style: Sentin8Text.labelSmall),
+                  Text('Limit: \$${limit.toDouble().toStringAsFixed(0)}',
+                      style: Sentin8Text.labelSmall),
                   if (utilization != null) ...[
                     const SizedBox(width: Sentin8Spacing.md),
                     Expanded(
                       child: LinearProgressIndicator(
                         value: (utilization / 100).clamp(0, 1),
                         backgroundColor: Sentin8Colors.surfaceDark,
-                        color: utilization > 80 ? Sentin8Colors.warning : Sentin8Colors.primary,
+                        color: utilization > 80
+                            ? Sentin8Colors.warning
+                            : Sentin8Colors.primary,
                       ),
                     ),
                     const SizedBox(width: Sentin8Spacing.sm),
@@ -172,11 +187,14 @@ class _LendingProductsState extends State<LendingProductsPage> {
                 ],
               ),
             ],
-            if (type.toUpperCase().contains('LOAN') && !type.toUpperCase().contains('CREDIT')) ...[
+            if (type.toUpperCase().contains('LOAN') &&
+                !type.toUpperCase().contains('CREDIT')) ...[
               const SizedBox(height: Sentin8Spacing.sm),
-              Text('Next Payment: ${account['nextPaymentDate'] ?? 'N/A'}', style: Sentin8Text.labelSmall),
+              Text('Next Payment: ${account['nextPaymentDate'] ?? 'N/A'}',
+                  style: Sentin8Text.labelSmall),
               if (account['nextPaymentAmount'] != null)
-                Text('Amount: \$${account['nextPaymentAmount']}', style: Sentin8Text.labelSmall),
+                Text('Amount: \$${account['nextPaymentAmount']}',
+                    style: Sentin8Text.labelSmall),
             ],
           ],
         ),

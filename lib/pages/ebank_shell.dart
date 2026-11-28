@@ -19,6 +19,7 @@ import 'product_detail_page.dart';
 import 'transfer_page.dart';
 import 'payment_list_page.dart';
 import 'lending_products_page.dart';
+import 'my_loans_page.dart';
 import 'savings_products_page.dart';
 import 'statements_page.dart';
 import 'messages_page.dart';
@@ -74,7 +75,11 @@ class _EBankShellState extends State<EBankShell> {
           fetchUnreadCount: () async {
             final services = appContext.services;
             if (services == null) return 0;
-            final resp = await services.post.get('/v1/messages', queryParams: {'mine': 'true', 'unread': 'true', 'limit': '500'});
+            final resp = await services.post.get('/v1/messages', queryParams: {
+              'mine': 'true',
+              'unread': 'true',
+              'limit': '500'
+            });
             if (!resp.isSuccess) return 0;
             final data = resp.data?['data'] as List<dynamic>? ?? [];
             return data.length;
@@ -141,6 +146,9 @@ class _EBankShellState extends State<EBankShell> {
       case '/lending':
         content = LendingProductsPage(appContext: appContext);
         break;
+      case '/my-loans':
+        content = MyLoansPage(appContext: appContext);
+        break;
       case '/savings':
         content = SavingsProductsPage(appContext: appContext);
         break;
@@ -172,27 +180,42 @@ class _EBankShellState extends State<EBankShell> {
         content = DashboardPage(appContext: appContext);
     }
 
+    // A phone cannot afford a permanent 240px sidebar: on a 411px-wide
+    // viewport it left the page 171px and each page overflowed horizontally.
+    // Below the breakpoint the navigation moves into a Drawer, which is the
+    // conventional phone pattern and keeps the full width for content.
+    final compact = MediaQuery.sizeOf(context).width < 700;
+
     return Scaffold(
-      body: Row(
-        children: [
-          _buildSidebar(appContext, isAdmin),
-          VerticalDivider(width: 1, color: Sentin8Colors.border),
-          // Each page returns its own Scaffold; the shell gives it the
-          // available width and an unbounded vertical scroll so any
-          // overflow can be scrolled. The pages themselves are free to
-          // use their own ListView / Expanded inside the scroll view.
-          Expanded(
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: MediaQuery.of(context).size.height,
+      appBar: compact
+          ? AppBar(
+              title: Text(appContext.runtimeContext.displayName,
+                  style: Sentin8Text.headlineMedium),
+              backgroundColor: Sentin8Colors.surface,
+              foregroundColor: Sentin8Colors.textPrimary,
+              elevation: 0,
+            )
+          : null,
+      drawer:
+          compact ? Drawer(child: _buildSidebar(appContext, isAdmin)) : null,
+      body: compact
+          ? content
+          : Row(
+              children: [
+                _buildSidebar(appContext, isAdmin),
+                VerticalDivider(width: 1, color: Sentin8Colors.border),
+                // Each page returns its own Scaffold and owns its own
+                // scrolling, so it must receive a BOUNDED height. Wrapping it
+                // in a SingleChildScrollView handed it an unbounded height
+                // constraint and a Scaffold under those constraints requests
+                // infinite height: "RenderConstrainedBox object was given an
+                // infinite size during layout", which replaced the signed-in
+                // dashboard with an error box.
+                Expanded(
+                  child: content,
                 ),
-                child: content,
-              ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -201,144 +224,163 @@ class _EBankShellState extends State<EBankShell> {
     final logoUrl = appContext.runtimeContext.logoIconUrl.isNotEmpty
         ? appContext.runtimeContext.logoIconUrl
         : appContext.runtimeContext.logoUrl;
-    return Container(
-      width: 240,
+    // Material, not Container: the navigation items are ListTiles, and a
+    // ListTile paints its background and ink splash on its nearest Material
+    // ancestor. A `Container(color:)` in between renders a ColoredBox that
+    // hides both, which trips a framework assertion ("ListTile background
+    // color or ink splashes may be invisible") that REPLACES the whole
+    // dashboard with an error box - the signed-in home never rendered.
+    return Material(
       color: Sentin8Colors.surface,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(Sentin8Spacing.lg),
-            child: Row(
-              children: [
-                if (logoUrl.isNotEmpty)
-                  networkLogo(
-                    logoUrl,
-                    size: 28,
-                    fallbackWidget: const Icon(Icons.account_balance, color: Sentin8Colors.primary, size: 28),
-                  )
-                else
-                  const Icon(Icons.account_balance, color: Sentin8Colors.primary, size: 28),
-                const SizedBox(width: Sentin8Spacing.sm),
-                Expanded(
-                  child: Text(appName, style: Sentin8Text.headlineMedium, overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-          ),
-          const Divider(),
-          // Notification bell with unread badge.
-          if (_sseClient != null)
-            _NotificationBell(
-              unreadCount: _sseClient!.unreadCount,
-              onTap: () => _navigate('/messages'),
-            ),
-          // Nav list scrolls if it overflows the viewport; the user
-          // menu below stays pinned to the bottom.
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
+      child: SizedBox(
+        width: 240,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(Sentin8Spacing.lg),
+              child: Row(
                 children: [
-                  _NavItem(
-                    icon: Icons.dashboard_outlined,
-                    label: 'Dashboard',
-                    route: '/',
-                    current: _currentRoute,
-                    onTap: _navigate,
+                  if (logoUrl.isNotEmpty)
+                    networkLogo(
+                      logoUrl,
+                      size: 28,
+                      fallbackWidget: const Icon(Icons.account_balance,
+                          color: Sentin8Colors.primary, size: 28),
+                    )
+                  else
+                    const Icon(Icons.account_balance,
+                        color: Sentin8Colors.primary, size: 28),
+                  const SizedBox(width: Sentin8Spacing.sm),
+                  Expanded(
+                    child: Text(appName,
+                        style: Sentin8Text.headlineMedium,
+                        overflow: TextOverflow.ellipsis),
                   ),
-                  _NavItem(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: 'Accounts',
-                    route: '/accounts',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.category_outlined,
-                    label: 'Products',
-                    route: '/products',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.swap_horiz,
-                    label: 'Transfers',
-                    route: '/transfers',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.payments_outlined,
-                    label: 'Payments',
-                    route: '/payments',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.request_quote_outlined,
-                    label: 'Lending',
-                    route: '/lending',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.savings_outlined,
-                    label: 'Savings',
-                    route: '/savings',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.description_outlined,
-                    label: 'Statements',
-                    route: '/statements',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.shield_outlined,
-                    label: 'Data Sharing',
-                    route: '/open-banking/consents',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  _NavItem(
-                    icon: Icons.mail_outline,
-                    label: 'Messages',
-                    route: '/messages',
-                    current: _currentRoute,
-                    onTap: _navigate,
-                  ),
-                  if (isAdmin) ...[
-                    const Divider(),
+                ],
+              ),
+            ),
+            const Divider(),
+            // Notification bell with unread badge.
+            if (_sseClient != null)
+              _NotificationBell(
+                unreadCount: _sseClient!.unreadCount,
+                onTap: () => _navigate('/messages'),
+              ),
+            // Nav list scrolls if it overflows the viewport; the user
+            // menu below stays pinned to the bottom.
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
                     _NavItem(
-                      icon: Icons.admin_panel_settings_outlined,
-                      label: 'Admin',
-                      route: '/admin',
+                      icon: Icons.dashboard_outlined,
+                      label: 'Dashboard',
+                      route: '/',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Accounts',
+                      route: '/accounts',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
                     _NavItem(
                       icon: Icons.category_outlined,
-                      label: 'Admin: Products',
-                      route: '/admin/products',
+                      label: 'Products',
+                      route: '/products',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.swap_horiz,
+                      label: 'Transfers',
+                      route: '/transfers',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.payments_outlined,
+                      label: 'Payments',
+                      route: '/payments',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.request_quote_outlined,
+                      label: 'Lending',
+                      route: '/lending',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'My Loans',
+                      route: '/my-loans',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.savings_outlined,
+                      label: 'Savings',
+                      route: '/savings',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.description_outlined,
+                      label: 'Statements',
+                      route: '/statements',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
                     _NavItem(
                       icon: Icons.shield_outlined,
-                      label: 'Admin: Open Banking',
-                      route: '/admin/open-banking',
+                      label: 'Data Sharing',
+                      route: '/open-banking/consents',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
+                    _NavItem(
+                      icon: Icons.mail_outline,
+                      label: 'Messages',
+                      route: '/messages',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    if (isAdmin) ...[
+                      const Divider(),
+                      _NavItem(
+                        icon: Icons.admin_panel_settings_outlined,
+                        label: 'Admin',
+                        route: '/admin',
+                        current: _currentRoute,
+                        onTap: _navigate,
+                      ),
+                      _NavItem(
+                        icon: Icons.category_outlined,
+                        label: 'Admin: Products',
+                        route: '/admin/products',
+                        current: _currentRoute,
+                        onTap: _navigate,
+                      ),
+                      _NavItem(
+                        icon: Icons.shield_outlined,
+                        label: 'Admin: Open Banking',
+                        route: '/admin/open-banking',
+                        current: _currentRoute,
+                        onTap: _navigate,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          const Divider(),
-          _UserMenu(appContext: appContext),
-        ],
+            const Divider(),
+            _UserMenu(appContext: appContext),
+          ],
+        ),
       ),
     );
   }
@@ -384,12 +426,16 @@ class _NotificationBell extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Sentin8Spacing.lg, vertical: Sentin8Spacing.sm),
+        padding: const EdgeInsets.symmetric(
+            horizontal: Sentin8Spacing.lg, vertical: Sentin8Spacing.sm),
         child: Row(
           children: [
-            Icon(Icons.notifications_outlined, color: Sentin8Colors.primary, size: 20),
+            Icon(Icons.notifications_outlined,
+                color: Sentin8Colors.primary, size: 20),
             const SizedBox(width: Sentin8Spacing.sm),
-            Text('Messages', style: Sentin8Text.bodyMedium.copyWith(color: Sentin8Colors.primary)),
+            Text('Messages',
+                style: Sentin8Text.bodyMedium
+                    .copyWith(color: Sentin8Colors.primary)),
             const Spacer(),
             if (unreadCount > 0)
               Container(
@@ -400,7 +446,10 @@ class _NotificationBell extends StatelessWidget {
                 ),
                 child: Text(
                   unreadCount > 99 ? '99+' : unreadCount.toString(),
-                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600),
                 ),
               ),
           ],
@@ -429,7 +478,9 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isActive = current == route;
     return ListTile(
-      leading: Icon(icon, color: isActive ? Sentin8Colors.primary : Sentin8Colors.textSecondary),
+      leading: Icon(icon,
+          color:
+              isActive ? Sentin8Colors.primary : Sentin8Colors.textSecondary),
       title: Text(
         label,
         style: TextStyle(
@@ -464,7 +515,8 @@ class _UserMenu extends StatelessWidget {
           style: const TextStyle(color: Colors.white),
         ),
       ),
-      title: Text(user?.displayName ?? user?.email ?? 'User', style: Sentin8Text.bodyMedium),
+      title: Text(user?.displayName ?? user?.email ?? 'User',
+          style: Sentin8Text.bodyMedium),
       trailing: IconButton(
         icon: const Icon(Icons.logout, color: Sentin8Colors.textSecondary),
         onPressed: () => appContext.auth.signOut(),

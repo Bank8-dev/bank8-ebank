@@ -43,7 +43,10 @@
             "openfin8:ca:provider:write",
             "openfin8:ca:admin",
             "sentin8:post:read",
-            "sentin8:storage:env:read"
+            "sentin8:storage:env:read",
+            "bank8:lending:loans:read",
+            "bank8:lending:loans:write",
+            "bank8:lending:schedules:read"
           ],
           "consent_required": false
         }

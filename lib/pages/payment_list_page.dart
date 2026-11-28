@@ -47,7 +47,9 @@ class _PaymentListPageState extends State<PaymentListPage> {
               listenable: _paymentsHook,
               builder: (_, __) {
                 if (_paymentsHook.state.isLoading) {
-                  return const Center(child: CircularProgressIndicator(color: Sentin8Colors.primary));
+                  return const Center(
+                      child: CircularProgressIndicator(
+                          color: Sentin8Colors.primary));
                 }
 
                 if (_paymentsHook.paymentList.isEmpty) {
@@ -55,9 +57,11 @@ class _PaymentListPageState extends State<PaymentListPage> {
                     child: Center(
                       child: Column(
                         children: [
-                          Icon(Icons.payments_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                          Icon(Icons.payments_outlined,
+                              size: 48, color: Sentin8Colors.textSecondary),
                           SizedBox(height: Sentin8Spacing.md),
-                          Text('No payments yet', style: Sentin8Text.headlineMedium),
+                          Text('No payments yet',
+                              style: Sentin8Text.headlineMedium),
                         ],
                       ),
                     ),
@@ -84,8 +88,11 @@ class _PaymentListPageState extends State<PaymentListPage> {
   Widget _buildPaymentTile(Map<String, dynamic> payment) {
     final amount = payment['amount'] as num? ?? 0;
     final status = payment['status'] as String? ?? 'PENDING';
-    final date = payment['createdAt'] as String? ?? payment['date'] as String? ?? '';
-    final payee = payment['payeeName'] as String? ?? payment['counterparty'] as String? ?? 'Payment';
+    final date =
+        payment['createdAt'] as String? ?? payment['date'] as String? ?? '';
+    final payee = payment['payeeName'] as String? ??
+        payment['counterparty'] as String? ??
+        'Payment';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
@@ -95,7 +102,8 @@ class _PaymentListPageState extends State<PaymentListPage> {
           leading: const Icon(Icons.payment, color: Sentin8Colors.primary),
           title: Text(payee, style: Sentin8Text.bodyMedium),
           subtitle: Text('$date · $status', style: Sentin8Text.labelSmall),
-          trailing: Text('\$${amount.toDouble().toStringAsFixed(2)}', style: Sentin8Text.bodyLarge),
+          trailing: Text('\$${amount.toDouble().toStringAsFixed(2)}',
+              style: Sentin8Text.bodyLarge),
         ),
       ),
     );

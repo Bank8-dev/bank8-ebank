@@ -41,10 +41,12 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
   Future<void> _loadData() async {
     // Load account detail
     try {
-      final response = await widget.appContext.services!.ledger.get('/v1/accounts/${widget.accountId}');
+      final response = await widget.appContext.services!.ledger
+          .get('/v1/accounts/${widget.accountId}');
       if (response.isSuccess && response.data != null) {
         setState(() {
-          _account = response.data!['account'] as Map<String, dynamic>? ?? response.data;
+          _account = response.data!['account'] as Map<String, dynamic>? ??
+              response.data;
           _loadingAccount = false;
         });
       } else {
@@ -70,7 +72,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
   Widget build(BuildContext context) {
     if (_loadingAccount) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -78,7 +81,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
 
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,7 +89,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Sentin8Colors.primary),
+                  icon: const Icon(Icons.arrow_back,
+                      color: Sentin8Colors.primary),
                   onPressed: widget.onBack ?? () => Navigator.pop(context),
                 ),
                 Icon(
@@ -100,7 +104,9 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                 const SizedBox(width: Sentin8Spacing.sm),
                 Expanded(
                   child: Text(
-                    account['nickname'] as String? ?? account['name'] as String? ?? 'Account',
+                    account['nickname'] as String? ??
+                        account['name'] as String? ??
+                        'Account',
                     style: Sentin8Text.headlineLarge,
                   ),
                 ),
@@ -113,7 +119,10 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
             const SizedBox(height: Sentin8Spacing.lg),
             const Text('Transactions', style: Sentin8Text.headlineMedium),
             const SizedBox(height: Sentin8Spacing.md),
-            Expanded(child: _buildTransactionsList()),
+            // Not Expanded: this Column lives inside the page's own scroll
+            // view, so the vertical space is unbounded and a flex child would
+            // assert. The list shrink-wraps into the scroll instead.
+            _buildTransactionsList(),
           ],
         ),
       ),
@@ -173,14 +182,18 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Current Balance', style: Sentin8Text.labelSmall),
-                    Text('\$${current.toStringAsFixed(2)}', style: Sentin8Text.headlineLarge),
-                    Text('Available: \$${available.toStringAsFixed(2)}', style: Sentin8Text.labelSmall),
+                    const Text('Current Balance',
+                        style: Sentin8Text.labelSmall),
+                    Text('\$${current.toStringAsFixed(2)}',
+                        style: Sentin8Text.headlineLarge),
+                    Text('Available: \$${available.toStringAsFixed(2)}',
+                        style: Sentin8Text.labelSmall),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.refresh, color: Sentin8Colors.textSecondary),
+                icon: const Icon(Icons.refresh,
+                    color: Sentin8Colors.textSecondary),
                 onPressed: () => hook?.fetch(),
                 tooltip: 'Refresh',
               ),
@@ -199,7 +212,11 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
         children: [
           const Text('Account Details', style: Sentin8Text.headlineMedium),
           const SizedBox(height: Sentin8Spacing.md),
-          _infoRow('Type', account['account_type'] as String? ?? account['product_type'] as String? ?? ' - '),
+          _infoRow(
+              'Type',
+              account['account_type'] as String? ??
+                  account['product_type'] as String? ??
+                  ' - '),
           _infoRow('Status', account['status'] as String? ?? ' - '),
           _infoRow('Nickname', account['nickname'] as String? ?? ' - '),
           _infoRow('Currency', account['denomination'] as String? ?? ' - '),
@@ -214,7 +231,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
       child: Row(
         children: [
-          SizedBox(width: 160, child: Text(label, style: Sentin8Text.labelSmall)),
+          SizedBox(
+              width: 160, child: Text(label, style: Sentin8Text.labelSmall)),
           Expanded(child: Text(value, style: Sentin8Text.bodyMedium)),
         ],
       ),
@@ -231,7 +249,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
       valueListenable: _transactionsHook,
       builder: (_, hook, __) {
         if (hook == null || hook.state.isLoading) {
-          return const Center(child: CircularProgressIndicator(color: Sentin8Colors.primary));
+          return const Center(
+              child: CircularProgressIndicator(color: Sentin8Colors.primary));
         }
 
         final transactions = hook.transactions;
@@ -240,9 +259,11 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
             child: Center(
               child: Column(
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                  Icon(Icons.receipt_long_outlined,
+                      size: 48, color: Sentin8Colors.textSecondary),
                   SizedBox(height: Sentin8Spacing.md),
-                  Text('No transactions yet', style: Sentin8Text.headlineMedium),
+                  Text('No transactions yet',
+                      style: Sentin8Text.headlineMedium),
                 ],
               ),
             ),
@@ -250,6 +271,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
         }
 
         return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           itemCount: transactions.length,
           itemBuilder: (context, index) {
             final txn = transactions[index];
@@ -268,7 +291,9 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
     final direction = txn['direction'] as String? ?? 'DEBIT';
     final isDebit = direction == 'DEBIT';
     // TransactionResponse.value_timestamp is an ISO-8601 string.
-    final date = txn['value_timestamp'] as String? ?? txn['booking_timestamp'] as String? ?? '';
+    final date = txn['value_timestamp'] as String? ??
+        txn['booking_timestamp'] as String? ??
+        '';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
@@ -277,7 +302,10 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
           isDebit ? Icons.arrow_outward : Icons.arrow_downward,
           color: isDebit ? Sentin8Colors.error : Sentin8Colors.success,
         ),
-        title: Text(desc, style: Sentin8Text.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(desc,
+            style: Sentin8Text.bodyMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis),
         subtitle: Text(date, style: Sentin8Text.labelSmall),
         trailing: Text(
           '${isDebit ? '-' : '+'}\$${amountVal.toStringAsFixed(2)}',

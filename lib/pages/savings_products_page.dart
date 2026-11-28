@@ -30,7 +30,8 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
 
   Future<void> _loadDepositAccounts() async {
     try {
-      final response = await widget.appContext.services!.ledger.get('/v1/accounts');
+      final response =
+          await widget.appContext.services!.ledger.get('/v1/accounts');
       if (response.isSuccess && response.data != null) {
         final accounts = (response.data!['data'] as List<dynamic>?)
                 ?.map((e) => e as Map<String, dynamic>)
@@ -50,7 +51,9 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
   }
 
   bool _isDepositType(Map<String, dynamic> account) {
-    final type = (account['accountType'] ?? account['productType'] ?? '').toString().toUpperCase();
+    final type = (account['accountType'] ?? account['productType'] ?? '')
+        .toString()
+        .toUpperCase();
     return type.contains('CHECKING') ||
         type.contains('SAVINGS') ||
         type.contains('DEPOSIT') ||
@@ -62,7 +65,8 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -85,9 +89,11 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.savings_outlined, size: 48, color: Sentin8Colors.textSecondary),
+                      Icon(Icons.savings_outlined,
+                          size: 48, color: Sentin8Colors.textSecondary),
                       SizedBox(height: Sentin8Spacing.md),
-                      Text('No savings/deposit products yet', style: Sentin8Text.headlineMedium),
+                      Text('No savings/deposit products yet',
+                          style: Sentin8Text.headlineMedium),
                     ],
                   ),
                 ),
@@ -97,7 +103,8 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
                 child: ListView.builder(
                   itemCount: _depositAccounts.length,
                   itemBuilder: (context, index) {
-                    final account = _depositAccounts[index] as Map<String, dynamic>;
+                    final account =
+                        _depositAccounts[index] as Map<String, dynamic>;
                     return _buildDepositCard(account);
                   },
                 ),
@@ -109,9 +116,11 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
   }
 
   Widget _buildDepositCard(Map<String, dynamic> account) {
-    final type = (account['accountType'] ?? account['productType'] ?? '').toString();
+    final type =
+        (account['accountType'] ?? account['productType'] ?? '').toString();
     final name = account['nickname'] ?? account['name'] ?? type;
-    final balance = (account['currentBalance'] ?? account['balance'] ?? 0) as num;
+    final balance =
+        (account['currentBalance'] ?? account['balance'] ?? 0) as num;
     final rate = account['interestRate'];
 
     return Padding(
@@ -134,19 +143,22 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
                     ],
                   ),
                 ),
-                Text('\$${balance.toDouble().toStringAsFixed(2)}', style: Sentin8Text.bodyLarge),
+                Text('\$${balance.toDouble().toStringAsFixed(2)}',
+                    style: Sentin8Text.bodyLarge),
               ],
             ),
             if (rate != null) ...[
               const SizedBox(height: Sentin8Spacing.xs),
               if (type.toUpperCase().contains('SHARIAH'))
-                Text('Expected Profit Rate: $rate%', style: Sentin8Text.labelSmall)
+                Text('Expected Profit Rate: $rate%',
+                    style: Sentin8Text.labelSmall)
               else
                 Text('Interest Rate: $rate%', style: Sentin8Text.labelSmall),
             ],
             if (type.toUpperCase().contains('TIME_DEPOSIT')) ...[
               const SizedBox(height: Sentin8Spacing.xs),
-              Text('Maturity: ${account['maturityDate'] ?? 'N/A'}', style: Sentin8Text.labelSmall),
+              Text('Maturity: ${account['maturityDate'] ?? 'N/A'}',
+                  style: Sentin8Text.labelSmall),
             ],
           ],
         ),

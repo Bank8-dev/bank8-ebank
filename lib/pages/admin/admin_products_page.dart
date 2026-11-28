@@ -32,7 +32,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   Future<void> _loadProducts() async {
     setState(() => _loading = true);
     try {
-      final response = await widget.appContext.services!.ledger.get('/v1/products');
+      final response =
+          await widget.appContext.services!.ledger.get('/v1/products');
       if (response.isSuccess && response.data != null) {
         final products = response.data!['data'] as List<dynamic>? ?? [];
         setState(() {
@@ -80,7 +81,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Sentin8Colors.primary)),
+        body: Center(
+            child: CircularProgressIndicator(color: Sentin8Colors.primary)),
       );
     }
 
@@ -94,11 +96,13 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Sentin8Colors.primary),
+                  icon: const Icon(Icons.arrow_back,
+                      color: Sentin8Colors.primary),
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: Sentin8Spacing.sm),
-                const Text('Product Management', style: Sentin8Text.headlineLarge),
+                const Text('Product Management',
+                    style: Sentin8Text.headlineLarge),
               ],
             ),
             const SizedBox(height: Sentin8Spacing.sm),
@@ -112,36 +116,43 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
               child: _products.isEmpty
                   ? const GlassPanel(
                       child: Center(
-                        child: Text('No products available.', style: Sentin8Text.bodyLarge),
+                        child: Text('No products available.',
+                            style: Sentin8Text.bodyLarge),
                       ),
                     )
                   : ListView.builder(
                       itemCount: _products.length,
                       itemBuilder: (context, index) {
-                        final product = _products[index] as Map<String, dynamic>;
+                        final product =
+                            _products[index] as Map<String, dynamic>;
                         final id = product['id'] as String? ?? '';
                         final name = product['name'] as String? ?? 'Product';
                         final type = product['productType'] as String? ?? '';
                         final isActive = _activeProducts.contains(id);
 
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: Sentin8Spacing.sm),
+                          padding:
+                              const EdgeInsets.only(bottom: Sentin8Spacing.sm),
                           child: GlassPanel(
                             padding: const EdgeInsets.all(Sentin8Spacing.md),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(name, style: Sentin8Text.bodyLarge),
-                                      if (type.isNotEmpty) Text(type, style: Sentin8Text.labelSmall),
+                                      if (type.isNotEmpty)
+                                        Text(type,
+                                            style: Sentin8Text.labelSmall),
                                     ],
                                   ),
                                 ),
                                 Switch(
                                   value: isActive,
-                                  onChanged: (value) => _toggleProduct(id, value),
+                                  onChanged: (value) =>
+                                      _toggleProduct(id, value),
                                   activeColor: Sentin8Colors.success,
                                 ),
                               ],

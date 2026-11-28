@@ -1,4 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to its bank instance over the network in every build, so
+         INTERNET belongs here rather than only in the debug manifest. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Local notifications. Sentin8:Push delivers an alert over the app's SSE
+         stream and the app raises it as a LOCAL notification, so it appears in
+         the shade whether the app is foreground or background. Android 13+ (API
+         33) requires this permission even for local notifications; without it the
+         alert is silently dropped. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
     <application
         android:label="ebank"
         android:name="${applicationName}"
@@ -24,6 +35,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+
+            <!-- Native session handoff (WS1).
+                 After the browser completes the OAuth flow, the BFF redirects to
+                 `com.bank8.ebank:/oauth2redirect?handoff=<code>` (note: ONE
+                 slash - the URL is opaque, see the BFF's native_session.rs).
+                 Without this filter the redirect has nowhere to land and the
+                 app can never acquire a session.
+                 `singleTop` on the activity means the intent arrives via
+                 onNewIntent, so the running instance is reused rather than a
+                 second copy being started. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.bank8.ebank"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -40,6 +67,19 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+
+        <!-- Required for the native sign-in handoff (WS1).
+             Since Android 11 (API 30) an app cannot SEE other apps unless it
+             declares them here. `url_launcher` uses PackageManager to resolve
+             the VIEW intent; without this block it reports "no app can open
+             this URL" and the sign-in silently does nothing - which is exactly
+             how it failed.
+             Scoped to https URLs on purpose: it grants visibility of browsers
+             only, not of arbitrary apps. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>
