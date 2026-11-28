@@ -11,6 +11,8 @@ import 'dart:async';
 // ignore: avoid_web_libraries_in_flutter
 import 'package:web/web.dart' as web;
 
+import '../native_handoff.dart';
+
 /// The app's own origin.
 ///
 /// Requests must go to this exact origin so the TLS proxy injects the correct
@@ -31,6 +33,31 @@ Future<bool> saveAppOrigin(String origin) async => false;
 /// No-op on web: there is no persisted enrollment to clear.
 Future<void> clearAppOrigin() async {}
 
+// ── Session persistence (web) ─────────────────────────────────────────
+//
+// All no-ops, and deliberately so: on web the session is the HttpOnly
+// `bff-session` COOKIE, which the browser stores and sends for us. Reading it
+// from JS is impossible by design (HttpOnly) and persisting a copy would be
+// strictly worse than the cookie - it would move a credential into
+// JS-readable storage, where an XSS could exfiltrate it.
+//
+// These exist only so the SHARED call sites in `main.dart` /
+// `landing_page.dart` compile on both platforms; the signatures must match
+// `platform_io.dart` exactly.
+
+/// Web never persists a session id - the cookie is the credential.
+String? get sessionToken => null;
+
+/// No-op on web: there is nothing to load (the cookie is sent automatically).
+Future<String?> loadSession() async => null;
+
+/// No-op on web: the cookie jar is not writable from the app.
+Future<bool> saveSession(String token) async => false;
+
+/// No-op on web: sign-out terminates the cookie server-side
+/// (`POST /auth/signout`), which is what actually revokes it.
+Future<void> clearSession() async {}
+
 /// Navigate the browser to [url] - the OAuth sign-in/sign-up handoff.
 void redirectToUrl(String url) {
   web.window.location.href = url;
@@ -45,3 +72,39 @@ Future<bool> openExternalUrl(String url) async {
 /// Listen to browser back/forward. Returns `null` where the platform has no
 /// such concept.
 Stream<void>? get browserBackEvents => web.window.onPopState;
+
+/// Native session handoff - not available on web.
+///
+/// On web the session is acquired by the ordinary browser redirect: the Auth UI
+/// sets a cookie and the tab navigates back. There is no custom-scheme hop and
+/// no device key, so this seam exists only to keep the call site in
+/// `landing_page.dart` platform-agnostic.
+///
+/// The signature MUST match `platform_io.dart`'s exactly - a mismatch breaks the
+/// SHARED call site while `flutter analyze` stays green on the platform being
+/// analysed.
+Future<NativeSession> runNativeHandoff({required String bffBaseUrl}) async {
+  throw const HandoffException('native sign-in is not available in a browser');
+}
+
+/// This platform's label for device registration.
+///
+/// Web registers as a browser device: it has no provider token, so it receives
+/// deliveries over the SSE stream only. The signature must match
+/// `platform_io.dart` exactly.
+String get platformLabel => 'web';
+
+/// Whether this build targets a native (non-browser) platform.
+///
+/// False here: the native handoff cannot run in a browser (the web half of
+/// this seam throws), and the landing page must use the SDK's address-bar
+/// OAuth redirect instead. Mirrors `platform_io.dart`'s constant exactly.
+const bool isNativePlatform = false;
+
+/// Deliver a deep link that arrived as a ROUTE rather than on the AppLinks
+/// stream.
+///
+/// Web has no custom-scheme handoff at all (the OAuth redirect is the address
+/// bar), so this is always a no-op. Present so the shared route generator can
+/// call it on either platform - both halves must keep the same signature.
+void completePendingHandoff(Uri uri) {}

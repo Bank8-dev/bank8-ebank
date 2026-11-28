@@ -13,6 +13,8 @@ import 'platform/platform.dart';
 import 'bootstrap.dart';
 import 'auth_provider.dart';
 import 'services.dart';
+import 'push_client.dart';
+import 'platform/platform.dart';
 
 /// Central app context that ties together runtime context, auth, and services.
 ///
@@ -41,6 +43,16 @@ class EBankContext extends ChangeNotifier {
     final auth = AuthProvider(
       bffBaseUrl: runtimeContext.bffBaseUrl,
       authDomain: runtimeContext.authDomain,
+      // Native: the persisted session id, presented as
+      // `Authorization: Bearer <id>`. Null on web, where the HttpOnly
+      // `bff-session` cookie is the credential and the browser sends it.
+      //
+      // Without this the app started every launch signed OUT even though the
+      // session was still alive server-side: the id only ever lived in
+      // memory (set by the handoff), so a process restart - or the OS
+      // reclaiming a backgrounded app - silently discarded a valid
+      // credential. `loadSession()` is primed at start-up by `main()`.
+      sessionToken: sessionToken,
     );
     // Wire up the OAuth redirect: the address bar on web, the system browser
     // handoff on native (WS1).
@@ -53,10 +65,87 @@ class EBankContext extends ChangeNotifier {
     );
   }
 
+  /// True once this install has registered with Sentin8:Push for the current
+  /// session. Reset on sign-out so a new user re-registers.
+  bool _pushRegistered = false;
+
+  /// Register this device with Sentin8:Push once a session exists.
+  ///
+  /// Registration is what makes a delivery to this user reach this install. It
+  /// runs on the auth transition rather than at boot because the endpoint is
+  /// session-authenticated, and it is idempotent server-side (one row per
+  /// env/user/device), so re-running on every auth change is harmless.
+  ///
+  /// Failures are logged, never surfaced: push being unavailable must not block
+  /// sign-in or the in-app inbox, which is the source of truth for messages.
+  Future<void> _maybeRegisterForPush() async {
+    final token = auth.sessionToken;
+    if (token == null || token.isEmpty) {
+      // Signed out: forget the registration so the next user re-registers.
+      _pushRegistered = false;
+      return;
+    }
+    if (_pushRegistered) return;
+    _pushRegistered = true;
+    final origin = appOrigin;
+    if (origin == null || origin.isEmpty) return;
+    final client = PushClient(
+      baseUrl: origin,
+      deviceId: _deviceIdForThisInstall(),
+    );
+    final ok = await client.register(
+      sessionToken: token,
+      platform: platformLabel,
+    );
+    if (!ok) {
+      // Allow a later auth change to retry.
+      _pushRegistered = false;
+    }
+  }
+
+  /// A stable id for this install.
+  ///
+  /// Derived from the runtime context plus the platform so two installs on the
+  /// same device (a debug and a release build, say) register separately rather
+  /// than overwriting each other.
+  String _deviceIdForThisInstall() =>
+      'ebank-$platformLabel-${runtimeContext.applicationId}';
+
   void _onAuthChanged() {
     _updateServices();
+    _maybeRegisterForPush();
+    _syncSessionPersistence();
     notifyListeners();
   }
+
+  /// Persist the session id on sign-in, drop it on sign-out.
+  ///
+  /// Runs on every auth transition so the two can never disagree with what
+  /// the app is actually using. Both halves are no-ops on web (the HttpOnly
+  /// cookie is the credential there).
+  ///
+  /// Sign-out is the one that matters for safety: leaving a session id on
+  /// disk after the user signs out is a credential leak, so a signed-out
+  /// transition CLEARS rather than merely skipping the save.
+  void _syncSessionPersistence() {
+    if (!isNativePlatform) return;
+    final token = auth.sessionToken;
+    if (auth.isSignedIn && token != null && token.isNotEmpty) {
+      if (token == _persistedSession) return;
+      _persistedSession = token;
+      // Fire-and-forget: a failed write must not break sign-in. The
+      // consequence is only that the NEXT launch starts signed out, which is
+      // the behaviour that shipped before this existed.
+      saveSession(token);
+    } else if (!auth.isSignedIn && _persistedSession != null) {
+      _persistedSession = null;
+      clearSession();
+    }
+  }
+
+  /// The session id this context has already written to disk, so an auth
+  /// notification that does not change it does not rewrite the file.
+  String? _persistedSession;
 
   /// Ensure a Ledger customer row exists for the signed-in user.
   /// Called by the app before account opening (e.g. product_detail_page).
@@ -86,6 +175,10 @@ class EBankContext extends ChangeNotifier {
       bffBaseUrl: runtimeContext.bffBaseUrl,
       csrfToken: auth.csrfToken,
       correlationId: correlationId,
+      // Native has no cookie jar: the bearer token is the session. It is
+      // re-attached on every auth change (sign-in, sign-out, refresh), the
+      // same transition that already rebuilds the clients.
+      sessionToken: auth.sessionToken,
     );
   }
 

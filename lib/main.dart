@@ -20,6 +20,7 @@ import 'platform/platform.dart';
 import 'theme.dart';
 import 'app_context.dart';
 import 'bootstrap.dart';
+import 'native_handoff.dart' show handoffCodeFrom;
 import 'pages/pages.dart';
 
 void main() async {
@@ -29,6 +30,10 @@ void main() async {
   // Native: prime the enrolled instance origin from disk before any network
   // call. No-op on web, where the origin comes from the address bar.
   await loadAppOrigin();
+  // Native: prime the persisted session id BEFORE the first bootstrap, so a
+  // relaunch resumes the session the server still honours instead of starting
+  // signed out. No-op on web (the HttpOnly cookie is the credential).
+  await loadSession();
   runApp(const EBankApp());
 }
 
@@ -140,6 +145,46 @@ class _EBankAppState extends State<EBankApp> {
     // Hash-based routing for web compatibility
     final uri = Uri.parse(settings.name ?? '/');
     final segments = uri.pathSegments;
+
+    // A native handoff callback, arriving while the app is already running.
+    //
+    // WHY THIS IS HERE AND NOT ONLY IN THE AppLinks STREAM
+    // ----------------------------------------------------
+    // `runNativeHandoff` listens on `AppLinks().uriLinkStream`, which is the
+    // right channel when the OS launches the app FOR the link (cold start).
+    // But when the app is already in the foreground - the normal case, since
+    // the user left it a second ago to sign in - Android delivers the intent
+    // to the existing activity, and Flutter surfaces it as a ROUTE
+    // (`RouteSettings("/oauth2redirect?handoff=...")`). The stream never sees
+    // it, so the handoff sat waiting for its 3-minute timeout while a valid
+    // code was already in the process.
+    //
+    // Handling it here hands the code to the same exchange the stream feeds;
+    // the landing page then completes sign-in exactly as on a cold start.
+    if (handoffCodeFrom(uri) != null) {
+      completePendingHandoff(uri);
+      // Deliver the code, then push NOTHING over the app.
+      //
+      // The obvious builder here is `_buildHome()`, but that mounts a SECOND
+      // EBankContextProvider: a fresh EBankContext whose `create()` re-runs
+      // `auth.init()` and starts with no session token, so the sign-in that
+      // just completed is thrown away and the user drops back to the landing
+      // page (observed: signed-in chrome for one frame, then the landing page,
+      // while every server-side call kept succeeding). Reusing one provider
+      // instance via a GlobalKey is not an option either - the old and new
+      // routes are both mounted during the transition, and a GlobalKey may
+      // only appear once in the tree.
+      //
+      // The work (handing the code to the pending exchange) is already done
+      // above, so the route only has to exist: it is transparent and empty, so
+      // the current page stays mounted underneath, keeps its auth state, and
+      // turns into the signed-in shell when the exchange lands.
+      return PageRouteBuilder<void>(
+        settings: settings,
+        opaque: false,
+        pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    }
 
     // /admin, /admin/products, /admin/open-banking
     if (segments.isNotEmpty && segments.first == 'admin') {

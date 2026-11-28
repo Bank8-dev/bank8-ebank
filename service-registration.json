@@ -42,12 +42,8 @@
             "openfin8:ca:provider:read",
             "openfin8:ca:provider:write",
             "openfin8:ca:admin",
-            "post:read",
-            "post:write",
-            "db:data:read",
-            "db:data:write",
-            "storage:env:read",
-            "storage:env:write"
+            "sentin8:post:read",
+            "sentin8:storage:env:read"
           ],
           "consent_required": false
         }

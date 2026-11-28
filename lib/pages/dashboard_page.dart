@@ -12,7 +12,9 @@ import '../app_context.dart';
 /// This helper handles both string and numeric values and converts
 /// to major units for display.
 double _parseBalance(Map<String, dynamic> account) {
-  final val = account['currentBalance'] ?? account['current_balance'] ?? account['balance'];
+  final val = account['currentBalance'] ??
+      account['current_balance'] ??
+      account['balance'];
   if (val == null) return 0;
   double minor;
   if (val is num) {
@@ -52,6 +54,16 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _loadAccounts() async {
+    // Every setState below is guarded by `mounted`.
+    //
+    // The load is a network call, and the user can navigate away (or the shell
+    // can swap the page) before it returns. Calling setState on the resulting
+    // defunct State throws
+    //   setState() called after dispose()
+    // which in a widget test fails the whole test - and in release would be a
+    // red error box. Observed: opening Messages right after the dashboard
+    // mounted tripped this on every run.
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -60,6 +72,7 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       final response =
           await widget.appContext.services!.ledger.get('/v1/accounts');
+      if (!mounted) return;
       if (response.isSuccess && response.data != null) {
         // Bare JSON arrays from services (Ledger, Payments, FDX, etc.) are
         // wrapped under 'data' by BffApiClient.  See services.dart.
@@ -76,6 +89,7 @@ class _DashboardPageState extends State<DashboardPage> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -87,7 +101,11 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Sentin8Colors.background,
-      body: Padding(
+      // The shell hands this page a BOUNDED height (it is the page's job to
+      // scroll), so the body scrolls itself. SingleChildScrollView takes the
+      // padding directly, which keeps this a direct swap for the old Padding
+      // that relied on the shell's scroll view.
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(Sentin8Spacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,7 +114,8 @@ class _DashboardPageState extends State<DashboardPage> {
             const SizedBox(height: Sentin8Spacing.lg),
             if (_loading)
               const Center(
-                  child: CircularProgressIndicator(color: Sentin8Colors.primary))
+                  child:
+                      CircularProgressIndicator(color: Sentin8Colors.primary))
             else if (_error != null)
               GlassPanel(
                 child: Text('Error loading accounts: $_error',
@@ -159,7 +178,8 @@ class _DashboardPageState extends State<DashboardPage> {
             SizedBox(height: Sentin8Spacing.md),
             Text('No accounts yet', style: Sentin8Text.headlineMedium),
             SizedBox(height: Sentin8Spacing.sm),
-            Text('Open a product to get started.', style: Sentin8Text.bodyMedium),
+            Text('Open a product to get started.',
+                style: Sentin8Text.bodyMedium),
           ],
         ),
       );

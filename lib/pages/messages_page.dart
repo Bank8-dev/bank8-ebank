@@ -22,6 +22,7 @@ import '../platform/platform.dart';
 import '../app_context.dart';
 import '../theme.dart';
 import '../notification_sse.dart';
+import '../ciba_approval.dart';
 import '../url_router.dart';
 
 class MessagesPage extends StatefulWidget {
@@ -50,7 +51,10 @@ class _MessagesPageState extends State<MessagesPage> {
   Future<void> _openMessage(Map<String, dynamic> msg) async {
     final id = msg['id'] as String?;
     final isRead = msg['read'] as bool? ?? false;
-    setState(() { _selectedMessage = msg; _loadingDetail = true; });
+    setState(() {
+      _selectedMessage = msg;
+      _loadingDetail = true;
+    });
     if (id != null) pushRoute('/messages/$id');
     // Mark the message as read on the server (fire-and-forget - don't await).
     // The SSE notification.read event will push the authoritative unread_count.
@@ -71,25 +75,37 @@ class _MessagesPageState extends State<MessagesPage> {
           if (resp.isSuccess && resp.data != null) {
             // Post returns a bare JSON object; the ApiClient wraps it
             // as a Map with the object's fields directly.
-            setState(() { _selectedMessage = resp.data; });
+            setState(() {
+              _selectedMessage = resp.data;
+            });
           }
         }
       } catch (_) {}
     }
-    setState(() { _loadingDetail = false; });
+    setState(() {
+      _loadingDetail = false;
+    });
   }
 
   Future<void> _fetchMessages() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final services = widget.appContext.services;
       if (services == null) {
-        setState(() { _error = 'Services not initialized'; _loading = false; });
+        setState(() {
+          _error = 'Services not initialized';
+          _loading = false;
+        });
         return;
       }
-      final resp = await services.post.get('/v1/messages', queryParams: {'mine': 'true', 'limit': '100'});
+      final resp = await services.post
+          .get('/v1/messages', queryParams: {'mine': 'true', 'limit': '100'});
       if (!resp.isSuccess) {
-        throw Exception('Failed to load messages (${resp.statusCode}): ${resp.error ?? resp.data}');
+        throw Exception(
+            'Failed to load messages (${resp.statusCode}): ${resp.error ?? resp.data}');
       }
       // Post returns a bare JSON array; the ApiClient wraps it as {'data': [...]}.
       _messages = resp.data?['data'] as List<dynamic>? ?? [];
@@ -97,7 +113,9 @@ class _MessagesPageState extends State<MessagesPage> {
       _messages = [];
       _error = e.toString();
     }
-    setState(() { _loading = false; });
+    setState(() {
+      _loading = false;
+    });
   }
 
   @override
@@ -105,11 +123,16 @@ class _MessagesPageState extends State<MessagesPage> {
     if (_selectedMessage != null) {
       return _MessageDetailView(
         message: _selectedMessage!,
+        appContext: widget.appContext,
         onBack: () {
-          setState(() { _selectedMessage = null; });
+          setState(() {
+            _selectedMessage = null;
+          });
           navigateTo('/messages');
           _fetchMessages();
         },
+        // Refresh the list after a decision so the row reflects it.
+        onDecision: _fetchMessages,
       );
     }
     // No Scaffold - the eBank shell wraps content in SingleChildScrollView.
@@ -146,11 +169,15 @@ class _MessagesPageState extends State<MessagesPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 48, color: Sentin8Colors.error),
+                  const Icon(Icons.error_outline,
+                      size: 48, color: Sentin8Colors.error),
                   const SizedBox(height: Sentin8Spacing.md),
-                  Text(_error!, style: Sentin8Text.bodyMedium, textAlign: TextAlign.center),
+                  Text(_error!,
+                      style: Sentin8Text.bodyMedium,
+                      textAlign: TextAlign.center),
                   const SizedBox(height: Sentin8Spacing.md),
-                  FilledButton(onPressed: _fetchMessages, child: const Text('Retry')),
+                  FilledButton(
+                      onPressed: _fetchMessages, child: const Text('Retry')),
                 ],
               ),
             ),
@@ -162,11 +189,15 @@ class _MessagesPageState extends State<MessagesPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.mail_outline, size: 64, color: Sentin8Colors.textSecondary.withValues(alpha: 0.5)),
+                  Icon(Icons.mail_outline,
+                      size: 64,
+                      color:
+                          Sentin8Colors.textSecondary.withValues(alpha: 0.5)),
                   const SizedBox(height: Sentin8Spacing.md),
                   Text('No messages', style: Sentin8Text.headlineMedium),
                   const SizedBox(height: Sentin8Spacing.sm),
-                  Text('You have no messages at this time.', style: Sentin8Text.bodyMedium),
+                  Text('You have no messages at this time.',
+                      style: Sentin8Text.bodyMedium),
                 ],
               ),
             ),
@@ -225,14 +256,17 @@ class _MessageTile extends StatelessWidget {
     if (createdAt.isNotEmpty) {
       try {
         final dt = DateTime.parse(createdAt);
-        timeStr = '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        timeStr =
+            '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
       } catch (_) {
-        timeStr = createdAt.substring(0, createdAt.length > 16 ? 16 : createdAt.length);
+        timeStr = createdAt.substring(
+            0, createdAt.length > 16 ? 16 : createdAt.length);
       }
     }
 
     return ListTile(
-      leading: Icon(_categoryIcon(category), color: isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
+      leading: Icon(_categoryIcon(category),
+          color: isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
       title: Text(
         subject,
         style: Sentin8Text.bodyMedium.copyWith(
@@ -241,13 +275,17 @@ class _MessageTile extends StatelessWidget {
       ),
       subtitle: Text(
         '$messageType · $timeStr',
-        style: Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary),
+        style:
+            Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary),
       ),
       trailing: isRead
-          ? const Icon(Icons.check_circle_outline, size: 16, color: Sentin8Colors.textSecondary)
+          ? const Icon(Icons.check_circle_outline,
+              size: 16, color: Sentin8Colors.textSecondary)
           : Container(
-              width: 10, height: 10,
-              decoration: const BoxDecoration(color: Sentin8Colors.primary, shape: BoxShape.circle),
+              width: 10,
+              height: 10,
+              decoration: const BoxDecoration(
+                  color: Sentin8Colors.primary, shape: BoxShape.circle),
             ),
       onTap: onTap,
     );
@@ -256,9 +294,16 @@ class _MessageTile extends StatelessWidget {
 
 class _MessageDetailView extends StatelessWidget {
   final Map<String, dynamic> message;
+  final EBankContext appContext;
   final VoidCallback onBack;
+  final VoidCallback? onDecision;
 
-  const _MessageDetailView({required this.message, required this.onBack});
+  const _MessageDetailView({
+    required this.message,
+    required this.appContext,
+    required this.onBack,
+    this.onDecision,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +326,8 @@ class _MessageDetailView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
+        leading:
+            IconButton(icon: const Icon(Icons.arrow_back), onPressed: onBack),
         title: const Text('Message'),
       ),
       body: SingleChildScrollView(
@@ -296,20 +342,36 @@ class _MessageDetailView extends StatelessWidget {
               children: [
                 _Chip(label: messageType),
                 _Chip(label: category),
-                if (priority != 'normal') _Chip(label: priority, color: Sentin8Colors.error),
+                if (priority != 'normal')
+                  _Chip(label: priority, color: Sentin8Colors.error),
               ],
             ),
             const SizedBox(height: Sentin8Spacing.sm),
-            Text(timeStr, style: Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary)),
+            Text(timeStr,
+                style: Sentin8Text.labelSmall
+                    .copyWith(color: Sentin8Colors.textSecondary)),
             const SizedBox(height: Sentin8Spacing.lg),
             const Divider(),
             const SizedBox(height: Sentin8Spacing.lg),
             _MessageBody(body: body),
+            // A CIBA request is actionable, not just readable: this is where
+            // the customer approves access from THEIR device. Approving here is
+            // the whole point of decoupled delivery.
+            if (CibaRequest.fromMessage(message) != null) ...[
+              const SizedBox(height: Sentin8Spacing.xl),
+              _CibaApprovalPanel(
+                request: CibaRequest.fromMessage(message)!,
+                appContext: appContext,
+                onDecision: onDecision,
+              ),
+            ],
             if (metadata != null && metadata.isNotEmpty) ...[
               const SizedBox(height: Sentin8Spacing.xl),
               const Divider(),
               const SizedBox(height: Sentin8Spacing.md),
-              Text('Metadata', style: Sentin8Text.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+              Text('Metadata',
+                  style: Sentin8Text.bodyMedium
+                      .copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: Sentin8Spacing.sm),
               Container(
                 padding: const EdgeInsets.all(Sentin8Spacing.md),
@@ -320,7 +382,8 @@ class _MessageDetailView extends StatelessWidget {
                 ),
                 child: Text(
                   const JsonEncoder.withIndent('  ').convert(metadata),
-                  style: Sentin8Text.labelSmall.copyWith(fontFamily: 'monospace'),
+                  style:
+                      Sentin8Text.labelSmall.copyWith(fontFamily: 'monospace'),
                 ),
               ),
             ],
@@ -349,7 +412,8 @@ class _MessageBody extends StatelessWidget {
       }
       spans.add(TextSpan(
         text: match.group(0),
-        style: TextStyle(color: Sentin8Colors.primary, decoration: TextDecoration.underline),
+        style: TextStyle(
+            color: Sentin8Colors.primary, decoration: TextDecoration.underline),
         recognizer: TapGestureRecognizer()
           ..onTap = () {
             final url = match.group(0)!;
@@ -388,7 +452,130 @@ class _Chip extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.withValues(alpha: 0.3)),
       ),
-      child: Text(label, style: Sentin8Text.labelSmall.copyWith(color: c, fontSize: 11)),
+      child: Text(label,
+          style: Sentin8Text.labelSmall.copyWith(color: c, fontSize: 11)),
+    );
+  }
+}
+
+/// Approve/Deny a CIBA request from the customer's own device.
+///
+/// This is the decoupled-device half of CIBA: the teller's browser asked, and
+/// the decision is made here, on the device bound to the customer's session.
+/// The security boundary is the session, not anything in the message - see
+/// `ciba_approval.dart`.
+class _CibaApprovalPanel extends StatefulWidget {
+  final CibaRequest request;
+  final EBankContext appContext;
+  final VoidCallback? onDecision;
+
+  const _CibaApprovalPanel({
+    required this.request,
+    required this.appContext,
+    this.onDecision,
+  });
+
+  @override
+  State<_CibaApprovalPanel> createState() => _CibaApprovalPanelState();
+}
+
+class _CibaApprovalPanelState extends State<_CibaApprovalPanel> {
+  bool _busy = false;
+  String? _result;
+
+  Future<void> _decide(bool approve) async {
+    if (_busy) return;
+
+    // ── Approve: hand off to the Auth-hosted assisted page ───────────────
+    //
+    // The app CANNOT approve in-process. `POST /v1/ciba/approve` lives on
+    // Sentin8:Auth and derives the approving user from the AUTH session
+    // (`__session` cookie or bearer), while the app holds a BFF session. And a
+    // customer app cannot reach Auth through its own BFF at all: app BFFs
+    // hard-reject `/proxy/{auth,app,sys,tls}` (sentin8-bff/src/proxy.rs:120),
+    // which answered this call with a local 403 in 1 ms.
+    //
+    // The supported route is the verification link Auth already puts in the
+    // notification: `/ciba/assisted/{auth_req_id}`. The customer completes the
+    // decision there, against their real Auth session, and Auth binds the
+    // approval to THAT user (CIBA §7.1 - enforced server-side).
+    //
+    // Opening it is a plain external navigation, so no new credential exists
+    // on this device and no security boundary is widened.
+    setState(() {
+      _busy = true;
+      _result = null;
+    });
+
+    final url = widget.request.verificationUri;
+    if (url.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _result = 'This request has no approval link. Please contact support.';
+      });
+      return;
+    }
+    final opened = await openExternalUrl(url);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _result = opened
+          ? 'Finish approving in your browser, then return here.'
+          : 'Could not open the approval page. Please try again.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Sentin8Spacing.md),
+      decoration: BoxDecoration(
+        color: Sentin8Colors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Sentin8Colors.primary),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Approve access request',
+              style:
+                  Sentin8Text.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: Sentin8Spacing.sm),
+          Text(
+            widget.request.bindingMessage.isNotEmpty
+                ? widget.request.bindingMessage
+                : 'Someone is requesting access to your account.',
+            style: Sentin8Text.labelSmall,
+          ),
+          const SizedBox(height: Sentin8Spacing.md),
+          if (_result != null) ...[
+            Text(_result!, style: Sentin8Text.labelSmall),
+            const SizedBox(height: Sentin8Spacing.sm),
+          ],
+          Row(
+            children: [
+              ElevatedButton(
+                onPressed: _busy ? null : () => _decide(true),
+                child: const Text('Approve'),
+              ),
+              const SizedBox(width: Sentin8Spacing.sm),
+              OutlinedButton(
+                onPressed: _busy ? null : () => _decide(false),
+                child: const Text('Deny'),
+              ),
+              if (_busy) ...[
+                const SizedBox(width: Sentin8Spacing.sm),
+                const SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
