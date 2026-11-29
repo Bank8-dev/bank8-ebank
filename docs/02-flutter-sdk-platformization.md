@@ -23,8 +23,8 @@ pairs. Eight files block a native build:
 | `src/realtime/sse_client.dart` | `web.EventSource`, `web.EventSourceInit`, `web.MessageEvent` (lines 21, 28, 47–49, 70, 86) | does not compile; also `connect()` returns early off-web |
 | `src/realtime/ws_client.dart` | `web.WebSocket` (lines 16, 20, 48) | does not compile |
 | `src/routing/url_router.dart` | `web.window.history`, `web.window.location.hash` (line 17) | compiles only because every function is guarded by `if (!kIsWeb) return` — **but** `package:web` still fails at compile time on the VM |
-| `src/rfw/rfw_page.dart` | `package:web/web.dart` imported, **never used** (line 22) | does not compile (the barrel exports it, so it is always compiled) |
-| **`src/rfw/rfw_renderer.dart`** | **`dart:html` for a file input + `FileReader`** (lines 12, 1299, 1308) | **does not compile** |
+| `src/sdui/sdui_page.dart` | `package:web/web.dart` imported, **never used** (line 22) | does not compile (the barrel exports it, so it is always compiled) |
+| **`src/sdui/sdui_renderer.dart`** | **`dart:html` for a file input + `FileReader`** (lines 12, 1299, 1308) | **does not compile** |
 
 The last row was **missed by the first pass of this document**, which listed
 seven files. It was found by building the VM gate and reading the error: the
@@ -35,7 +35,7 @@ pattern search.
 
 `lib/sentin8.dart` exports all of these unconditionally, so any app that has
 `import 'package:sentin8/sentin8.dart'` inherits the problem even if it uses
-none of the affected classes (`bank8-ebank` does not use RFW or the WS client).
+none of the affected classes (`bank8-ebank` does not use SDUI or the WS client).
 
 Verified failure:
 
@@ -103,7 +103,7 @@ passes. **Do not** use `dart compile exe` as the probe - Flutter packages need
 
 ## 3. Per-file plan
 
-### 3.1 `rfw_page.dart` — delete the dead import (0.5 day, zero risk)
+### 3.1 `sdui_page.dart` — delete the dead import (0.5 day, zero risk)
 
 `package:web/web.dart` is imported and never referenced. Delete line 22.
 Verify `flutter build web` output hash is unchanged modulo build metadata.
@@ -340,7 +340,7 @@ Every step must pass, in this order:
    compiles at all.
 2. `flutter analyze` - must not exceed the pre-existing issue count (19 at the
    time of writing; all `material.dart` deprecations and two pre-existing
-   `rfw_renderer` warnings). A *new* warning is a regression.
+   `sdui_renderer` warnings). A *new* warning is a regression.
 3. `flutter test` for the package.
 4. `cd bank8-ebank && flutter build web --release --no-tree-shake-icons` - the
    real web consumer must still build. This caught two genuine breakages during
@@ -416,7 +416,7 @@ set to add in WS3:
 
 | # | Task | Days |
 |---|---|---|
-| 1 | Delete dead `package:web` import in `rfw_page.dart` | 0.5 |
+| 1 | Delete dead `package:web` import in `sdui_page.dart` | 0.5 |
 | 2 | `url_router` web/io split (no-op IO) | 1 |
 | 3 | `runtime_context` hostname parameter + remove localhost default + audit callers | 2 |
 | 4 | `bff_client` core extraction + IO transport (HttpClient + cookie jar) | 5 |
@@ -472,8 +472,8 @@ Files created (each facade keeps the pre-split public API):
 | `realtime/sse_client.dart` | `sse_client_core.dart` (unread accounting, reconnect, polling) | `sse_client_web.dart` (`EventSource`) | `sse_client_io.dart` (raw HTTP + hand-written SSE parser) |
 | `realtime/ws_client.dart` | `ws_client_core.dart` (callbacks, reconnect, event router) | `ws_client_web.dart` | `ws_client_io.dart` (`dart:io` WebSocket + Bearer header) |
 | `routing/url_router.dart` | — | `url_router_web.dart` | `url_router_io.dart` (no-op) |
-| `rfw/rfw_page.dart` | dead import deleted | — | — |
-| `rfw/rfw_renderer.dart` | — | `rfw_file_picker_web.dart` | `rfw_file_picker_io.dart` (returns null + debug note) |
+| `sdui/sdui_page.dart` | dead import deleted | — | — |
+| `sdui/sdui_renderer.dart` | — | `sdui_file_picker_web.dart` | `sdui_file_picker_io.dart` (returns null + debug note) |
 
 Behavioural changes worth calling out:
 
@@ -493,7 +493,7 @@ Behavioural changes worth calling out:
    hand-written wire parsing with no coverage.
 2. `BffWebSocket`'s IO transport is functional but unexercised (no consumer in
    this programme); needs a device test if eTeller/Dash are ever ported.
-3. `rfw_file_picker_io.dart` returns `null` — RFW uploads do not work on native.
+3. `sdui_file_picker_io.dart` returns `null` — SDUI uploads do not work on native.
    Acceptable today (no app needs it) but it is a known gap, not a solution.
 4. CI has no job running these gates yet (that is PB-4 / MOB-7).
 5. `flutter build apk` has **not** been attempted - there is no `android/` folder
