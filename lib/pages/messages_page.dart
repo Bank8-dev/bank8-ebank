@@ -46,6 +46,30 @@ class _MessagesPageState extends State<MessagesPage> {
   void initState() {
     super.initState();
     _fetchMessages();
+    // Live refresh: a CIBA approval request (or any notification) that lands
+    // while this page is open must appear WITHOUT a manual refresh. The SSE
+    // client increments the unread badge; listening here re-loads the inbox
+    // list the moment the push arrives.
+    widget.sseClient?.addListener(_onSse);
+  }
+
+  void _onSse() {
+    if (mounted) _fetchMessages();
+  }
+
+  @override
+  void didUpdateWidget(covariant MessagesPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sseClient != oldWidget.sseClient) {
+      oldWidget.sseClient?.removeListener(_onSse);
+      widget.sseClient?.addListener(_onSse);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.sseClient?.removeListener(_onSse);
+    super.dispose();
   }
 
   Future<void> _openMessage(Map<String, dynamic> msg) async {
@@ -213,6 +237,7 @@ class _MessagesPageState extends State<MessagesPage> {
               final msg = _messages![index] as Map<String, dynamic>;
               return _MessageTile(
                 message: msg,
+                appContext: widget.appContext,
                 onTap: () => _openMessage(msg),
               );
             },
@@ -224,9 +249,14 @@ class _MessagesPageState extends State<MessagesPage> {
 
 class _MessageTile extends StatelessWidget {
   final Map<String, dynamic> message;
+  final EBankContext appContext;
   final VoidCallback onTap;
 
-  const _MessageTile({required this.message, required this.onTap});
+  const _MessageTile({
+    required this.message,
+    required this.appContext,
+    required this.onTap,
+  });
 
   IconData _categoryIcon(String? category) {
     switch (category) {
@@ -264,20 +294,23 @@ class _MessageTile extends StatelessWidget {
       }
     }
 
-    return ListTile(
-      leading: Icon(_categoryIcon(category),
-          color: isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
-      title: Text(
-        subject,
-        style: Sentin8Text.bodyMedium.copyWith(
-          fontWeight: isRead ? FontWeight.w400 : FontWeight.w700,
-        ),
-      ),
-      subtitle: Text(
-        '$messageType · $timeStr',
-        style:
-            Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          leading: Icon(_categoryIcon(category),
+              color: isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
+          title: Text(
+            subject,
+            style: Sentin8Text.bodyMedium.copyWith(
+              fontWeight: isRead ? FontWeight.w400 : FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            '$messageType · $timeStr',
+            style:
+                Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary),
+          ),
       trailing: isRead
           ? const Icon(Icons.check_circle_outline,
               size: 16, color: Sentin8Colors.textSecondary)
@@ -288,6 +321,23 @@ class _MessageTile extends StatelessWidget {
                   color: Sentin8Colors.primary, shape: BoxShape.circle),
             ),
       onTap: onTap,
+        ),
+        // An actionable CIBA request is decided FROM THE LIST: the customer
+        // sees the binding message and the approve panel inline, without
+        // having to open the detail first. The detail view keeps the same
+        // panel for messages opened directly.
+        if (CibaRequest.fromMessage(message) != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Sentin8Spacing.lg, 0,
+                Sentin8Spacing.lg, Sentin8Spacing.md),
+            child: _CibaApprovalPanel(
+              request: CibaRequest.fromMessage(message)!,
+              appContext: appContext,
+              onDecision: onTap,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
