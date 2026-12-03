@@ -328,10 +328,13 @@ class _EBankShellState extends State<EBankShell> {
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
-                    // The card product section: visible only when the
-                    // instance enables the credit feature (availability is
-                    // a feature gate; the scopes gate the rest).
-                    if (appContext.isFeatureEnabled('credit')) ...[
+                    // The card product section: visible only when a
+                    // composed credit provider is present for this
+                    // session - DISCOVERED from the granted scopes, so a
+                    // deployment without one hides the section entirely
+                    // (fail-closed by construction; no provider name is
+                    // compiled into this app).
+                    if (appContext.services?.credit != null) ...[
                       _NavItem(
                         icon: Icons.credit_card_outlined,
                         label: 'My Credit Line',

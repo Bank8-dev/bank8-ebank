@@ -180,6 +180,17 @@ class EBankContext extends ChangeNotifier {
       // same transition that already rebuilds the clients.
       sessionToken: auth.sessionToken,
     );
+    // The composed credit provider is DISCOVERED from the session's own
+    // granted scopes (zero coupling: the provider's name never appears
+    // in this app). Whoever issued the session stamped its scopes from
+    // the instance whitelist, which the owning vertical's enrollment
+    // wrote. No scope, no provider, `services.credit` stays null - the
+    // section hides, fail-closed by construction.
+    services = EBankServices.withCreditFromScopes(
+      services!,
+      auth.state.scopes,
+      correlationId: correlationId,
+    );
   }
 
   /// Feature gate check against the runtime context's enabled features.

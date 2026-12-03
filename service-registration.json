@@ -46,11 +46,7 @@
             "sentin8:storage:env:read",
             "bank8:lending:loans:read",
             "bank8:lending:loans:write",
-            "bank8:lending:schedules:read",
-            "maple8:credit:lines:read",
-            "maple8:credit:draws:read",
-            "maple8:credit:sweeps:read",
-            "maple8:credit:sweeps:write"
+            "bank8:lending:schedules:read"
           ],
           "consent_required": false
         }

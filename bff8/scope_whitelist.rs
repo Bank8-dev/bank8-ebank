@@ -67,9 +67,11 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         "fdx".to_string(),
         "db".to_string(),
         "storage".to_string(),
-        // The composed credit-decisioning vertical (the generic
-        // credit-line contract): present only in deployments that enroll
-        // it - the same composed shape as the open-banking entries.
-        "maple8-credit".to_string(),
+        // Composed verticals are NOT listed here. A composed credit
+        // provider's service and scopes are stamped onto the instance's
+        // whitelist at provisioning by the OWNING vertical's enrollment
+        // (`sys.app_instances.allowed_scopes/allowed_services`) - bank8
+        // ships no name for any of them. The app discovers the provider
+        // from its session's granted scopes at runtime.
     ],
 };

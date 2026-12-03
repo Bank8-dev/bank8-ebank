@@ -62,8 +62,18 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
     Map<String, dynamic>? line;
     Map<String, dynamic>? certificate;
     List<Map<String, dynamic>> settings = const [];
+    // No composed credit provider for this session: the page renders its
+    // empty state rather than calling a service that is not there.
+    final svc = widget.appContext.services?.credit;
+    if (svc == null) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _message = null;
+      });
+      return;
+    }
     try {
-      final svc = widget.appContext.services!.credit;
       final res = await svc.get('/v1/credit-lines');
       if (res.isSuccess) {
         final rows = (res.data as List? ?? const [])
@@ -110,7 +120,8 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
     setState(() => _busy = true);
     try {
       final enabled = setting['enabled'] == true;
-      final svc = widget.appContext.services!.credit;
+    final svc = widget.appContext.services?.credit;
+    if (svc == null) return;
       final res = await svc.put('/v1/credit-lines/$lineId/sweeps/$source',
           body: {'enabled': !enabled});
       if (mounted) {
@@ -251,8 +262,17 @@ class _CardActivityPageState extends State<CardActivityPage> {
   Future<void> _load() async {
     String? message;
     List<Map<String, dynamic>> draws = const [];
+    final svc = widget.appContext.services?.credit;
+    if (svc == null) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _message = null;
+      });
+      return;
+    }
     try {
-      final res = await widget.appContext.services!.credit.get('/v1/draws');
+      final res = await svc.get('/v1/draws');
       if (res.isSuccess) {
         draws = (res.data as List? ?? const [])
             .whereType<Map<String, dynamic>>()
