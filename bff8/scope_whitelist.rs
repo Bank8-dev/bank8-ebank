@@ -70,6 +70,6 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         // The composed credit-decisioning vertical (the generic
         // credit-line contract): present only in deployments that enroll
         // it - the same composed shape as the open-banking entries.
-        "fintech8-credit".to_string(),
+        "maple8-credit".to_string(),
     ],
 };

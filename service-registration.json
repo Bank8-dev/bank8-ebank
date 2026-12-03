@@ -47,10 +47,10 @@
             "bank8:lending:loans:read",
             "bank8:lending:loans:write",
             "bank8:lending:schedules:read",
-            "fintech8:credit:lines:read",
-            "fintech8:credit:draws:read",
-            "fintech8:credit:sweeps:read",
-            "fintech8:credit:sweeps:write"
+            "maple8:credit:lines:read",
+            "maple8:credit:draws:read",
+            "maple8:credit:sweeps:read",
+            "maple8:credit:sweeps:write"
           ],
           "consent_required": false
         }

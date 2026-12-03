@@ -76,7 +76,7 @@ class EBankServices {
       ledger: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-ledger', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       payments: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-payments', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       lending: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-lending', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      credit: BffApiClient(bffBaseUrl: base, serviceName: 'fintech8-credit', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      credit: BffApiClient(bffBaseUrl: base, serviceName: 'maple8-credit', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       openBanking: BffApiClient(bffBaseUrl: base, serviceName: 'openfin8-ca', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       db: BffApiClient(bffBaseUrl: base, serviceName: 'db', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       storage: BffApiClient(bffBaseUrl: base, serviceName: 'storage', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
