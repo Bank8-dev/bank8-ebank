@@ -19,6 +19,7 @@ import 'product_detail_page.dart';
 import 'transfer_page.dart';
 import 'payment_list_page.dart';
 import 'lending_products_page.dart';
+import 'credit_line_pages.dart';
 import 'my_loans_page.dart';
 import 'savings_products_page.dart';
 import 'statements_page.dart';
@@ -148,6 +149,12 @@ class _EBankShellState extends State<EBankShell> {
         break;
       case '/my-loans':
         content = MyLoansPage(appContext: appContext);
+        break;
+      case '/credit-line':
+        content = MyCreditLinePage(appContext: appContext);
+        break;
+      case '/card':
+        content = CardActivityPage(appContext: appContext);
         break;
       case '/savings':
         content = SavingsProductsPage(appContext: appContext);
@@ -321,6 +328,25 @@ class _EBankShellState extends State<EBankShell> {
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
+                    // The card product section: visible only when the
+                    // instance enables the credit feature (availability is
+                    // a feature gate; the scopes gate the rest).
+                    if (appContext.isFeatureEnabled('credit')) ...[
+                      _NavItem(
+                        icon: Icons.credit_card_outlined,
+                        label: 'My Credit Line',
+                        route: '/credit-line',
+                        current: _currentRoute,
+                        onTap: _navigate,
+                      ),
+                      _NavItem(
+                        icon: Icons.credit_score_outlined,
+                        label: 'Card Activity',
+                        route: '/card',
+                        current: _currentRoute,
+                        onTap: _navigate,
+                      ),
+                    ],
                     _NavItem(
                       icon: Icons.savings_outlined,
                       label: 'Savings',

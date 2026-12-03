@@ -67,5 +67,9 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         "fdx".to_string(),
         "db".to_string(),
         "storage".to_string(),
+        // The composed credit-decisioning vertical (the generic
+        // credit-line contract): present only in deployments that enroll
+        // it - the same composed shape as the open-banking entries.
+        "fintech8-credit".to_string(),
     ],
 };

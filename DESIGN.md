@@ -102,6 +102,8 @@ service-owned and referenced by id:
 | Domain object | Owned by | eBank access |
 |---|---|---|
 | Customer record | Bank8:Ledger `ledger.customers` | created idempotently via `ensureLedgerCustomer` (`POST /v1/customers`, `409` tolerated) |
+| Credit line, certificate, draws, sweep settings | the credit-decisioning service (the generic credit-line contract in the SDK) | read via proxy when the instance enables the credit feature; the certificate's plain-language rows render as-is (no policy, pricing or LTV arithmetic client-side) |
+| Customer record | Bank8:Ledger `ledger.customers` | created idempotently via `ensureLedgerCustomer` (`POST /v1/customers`, `409` tolerated) |
 | Accounts, balances, postings, statements | Bank8:Ledger | read via proxy; account opening via `POST /v1/accounts` |
 | Products (open product factory: ready-made blueprints - current, savings, US checking/savings, Shariah savings, time deposit, loan, credit card, mortgage, LOC, wallet, BNPL, home-loan redraw - plus any bank-created type; the catalog is data, not an enum) | Bank8:Ledger | read via `GET /v1/products`; admin activation/override via `POST /v1/products/{id}/versions` |
 | Payments, account links (payees) | Bank8:Payments | read via `GET /v1/payments`, `GET /v1/account-links` |
