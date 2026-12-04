@@ -40,19 +40,37 @@ class EBankServices {
   ///
   /// Zero coupling: the name is DISCOVERED from whoever granted the
   /// credit contract's scopes. A customer signed into a deployment
-  /// without a credit provider never carries a
-  /// `{namespace}:credit:*` scope, so the getter is null and nothing
-  /// renders. The first namespace in the granted set wins (an
-  /// institution grants exactly one credit provider).
+  /// without a credit provider never carries a credit scope, so the
+  /// getter is null and nothing renders. Exactly one provider is
+  /// granted per institution.
+  ///
+  /// Two accepted shapes, both `{...}:credit:{resource}:{action}` -
+  /// the provider is the segments BEFORE the `credit` segment joined
+  /// with `-`:
+  ///
+  /// - `{ns}:credit:{r}:{a}` (the standalone credit vertical -> `{ns}-credit`)
+  /// - `{ns}:{service}:credit:{r}:{a}` (credit as a subdomain of a
+  ///   service, e.g. `bank8:lending:credit:*` -> `bank8-lending`)
+  ///
+  /// The first matching scope wins. OIDC baseline scopes and platform
+  /// prefixes never match either shape.
   static String? creditProviderName(List<String> scopes) {
     for (final scope in scopes) {
       final parts = scope.split(':');
-      // Shape: `{namespace}:credit:{resource}:{action}` - namespace,
-      // the contract's `credit` segment, then two more segments. OIDC
-      // baseline scopes and platform prefixes never match this shape.
-      if (parts.length == 4 && parts[1] == 'credit') {
-        if (parts[0].isEmpty) continue;
-        return '${parts[0]}-credit';
+      // The `credit` segment sits at index 1 (standalone vertical: the
+      // service leaf IS `credit`, so the provider is `{ns}-credit`) or
+      // index 2 (a service's credit subdomain: the provider is
+      // `{ns}-{service}`), with at least a resource and an action after
+      // it.
+      for (final creditAt in [1, 2]) {
+        if (parts.length == creditAt + 3 && parts[creditAt] == 'credit') {
+          final provider = creditAt == 1
+              ? '${parts[0]}-credit'
+              : parts.sublist(0, creditAt).join('-');
+          if (!provider.startsWith('-') && provider != '-credit') {
+            return provider;
+          }
+        }
       }
     }
     return null;
