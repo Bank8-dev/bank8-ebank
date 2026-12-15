@@ -19,6 +19,7 @@ export 'payment_list_page.dart';
 export 'lending_products_page.dart';
 export 'credit_line_pages.dart';
 export 'my_loans_page.dart';
+export 'my_cards_page.dart';
 export 'savings_products_page.dart';
 export 'statements_page.dart';
 export 'open_banking_consent_dashboard_page.dart';

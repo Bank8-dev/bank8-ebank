@@ -20,6 +20,7 @@ import 'transfer_page.dart';
 import 'payment_list_page.dart';
 import 'lending_products_page.dart';
 import 'credit_line_pages.dart';
+import 'my_cards_page.dart';
 import 'my_loans_page.dart';
 import 'savings_products_page.dart';
 import 'statements_page.dart';
@@ -149,6 +150,9 @@ class _EBankShellState extends State<EBankShell> {
         break;
       case '/my-loans':
         content = MyLoansPage(appContext: appContext);
+        break;
+      case '/cards':
+        content = MyCardsPage(appContext: appContext);
         break;
       case '/credit-line':
         content = MyCreditLinePage(appContext: appContext);
@@ -325,6 +329,13 @@ class _EBankShellState extends State<EBankShell> {
                       icon: Icons.receipt_long_outlined,
                       label: 'My Loans',
                       route: '/my-loans',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.credit_card_outlined,
+                      label: 'My Cards',
+                      route: '/cards',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
