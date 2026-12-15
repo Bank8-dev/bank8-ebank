@@ -44,6 +44,10 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   List<dynamic> _accounts = [];
+  // The credit line's certificate, when the session has a credit provider.
+  // `null` when the tenant has no credit product, or the customer has no
+  // line yet: the section then stays hidden, as its navigation entry does.
+  Map<String, dynamic>? _certificate;
   bool _loading = true;
   String? _error;
 
@@ -51,6 +55,36 @@ class _DashboardPageState extends State<DashboardPage> {
   void initState() {
     super.initState();
     _loadAccounts();
+    _loadCertificate();
+  }
+
+  /// Read the day's certificate: the figure shown is the engine's own, with
+  /// the date it was issued for. The page does no arithmetic of its own.
+  Future<void> _loadCertificate() async {
+    final svc = widget.appContext.services?.credit;
+    if (svc == null) return;
+    try {
+      final lines = await svc.get('/v1/credit-lines');
+      if (!lines.isSuccess || !mounted) return;
+      final rows = (lines.data as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList(growable: false);
+      if (rows.isEmpty) {
+        if (mounted) setState(() => _certificate = null);
+        return;
+      }
+      final id = rows.first['id'];
+      final cert = await svc.get('/v1/credit-lines/$id/certificate');
+      if (!mounted) return;
+      setState(() {
+        _certificate = cert.isSuccess && cert.data is Map<String, dynamic>
+            ? cert.data as Map<String, dynamic>
+            : null;
+      });
+    } catch (_) {
+      // The limit is the credit product's to answer; a session without it
+      // simply shows no section. The accounts below still load.
+    }
   }
 
   Future<void> _loadAccounts() async {
@@ -123,6 +157,10 @@ class _DashboardPageState extends State<DashboardPage> {
               )
             else ...[
               _buildTotalBalance(),
+              if (_certificate != null) ...[
+                const SizedBox(height: Sentin8Spacing.lg),
+                _buildCreditLimit(),
+              ],
               const SizedBox(height: Sentin8Spacing.lg),
               _buildAccountList(),
               const SizedBox(height: Sentin8Spacing.lg),
@@ -166,6 +204,73 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
       ),
     );
+  }
+
+  /// The amount the customer can spend against their line today, and the
+  /// day's date the figure is good for. A tap opens the plain-language
+  /// breakdown of how the figure was derived.
+  Widget _buildCreditLimit() {
+    final cert = _certificate!;
+    final available = _amount(cert['available']);
+    final asOf = cert['as_of']?.toString() ?? '';
+    void goToCertificate() {
+      if (widget.onNavigate != null) {
+        widget.onNavigate!('/credit-line');
+      } else {
+        Navigator.pushNamed(context, '/credit-line');
+      }
+    }
+
+    return Semantics(
+      label: 'Available credit $available',
+      child: InkWell(
+        onTap: goToCertificate,
+        borderRadius: BorderRadius.circular(12),
+        child: GlassPanel(
+          child: Row(
+            children: [
+              const Icon(
+                Icons.credit_score_outlined,
+                color: Sentin8Colors.primary,
+                size: 32,
+              ),
+              const SizedBox(width: Sentin8Spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Available to spend',
+                      style: Sentin8Text.labelSmall,
+                    ),
+                    Text(available, style: Sentin8Text.headlineLarge),
+                    Text(
+                      asOf.isEmpty
+                          ? 'See how this figure is derived'
+                          : 'As of $asOf · see how this figure is derived',
+                      style: Sentin8Text.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                color: Sentin8Colors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Render a money value as the service sent it. The certificate's amounts
+  /// are decimal strings already in the line's currency; the page shows them
+  /// as they are and never re-scales or re-rounds them.
+  String _amount(dynamic value) {
+    if (value == null) return '-';
+    final text = value.toString();
+    return text.isEmpty ? '-' : text;
   }
 
   Widget _buildAccountList() {
