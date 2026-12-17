@@ -51,6 +51,8 @@
 |---|---|---|
 | Onboarding | Customer provisioning | A signed-in subject is linked to exactly one ledger customer per environment; replays never duplicate it. |
 | Deposits | Account opening | A customer may open any catalog product they are eligible for; the account appears immediately in the dashboard. |
+| Earn | Near-zero account and debit card | The customer sees their Earn spending account, its near-zero balance and its debit card; a debit purchase spends the customer's own money and approves on the spot. |
+| Business | Business onboarding | A business opens an entity record, names an authorised signatory (held as a reference only) and opens a business account for Business Earn. |
 | Servicing | Balances & transactions | A customer sees only their own accounts; internal bank plumbing accounts are invisible. |
 | Transfers | Money movement | Every transfer is idempotent - a retried submission can never double-post. |
 | Payments | External payment visibility | Customers see payments and payees recorded by the payment engine; they cannot corrupt payment state. |

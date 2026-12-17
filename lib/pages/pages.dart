@@ -20,6 +20,8 @@ export 'lending_products_page.dart';
 export 'credit_line_pages.dart';
 export 'my_loans_page.dart';
 export 'my_cards_page.dart';
+export 'earn_account_page.dart';
+export 'business_onboarding_page.dart';
 export 'savings_products_page.dart';
 export 'statements_page.dart';
 export 'open_banking_consent_dashboard_page.dart';

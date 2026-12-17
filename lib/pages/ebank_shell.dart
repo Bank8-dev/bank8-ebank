@@ -21,6 +21,8 @@ import 'payment_list_page.dart';
 import 'lending_products_page.dart';
 import 'credit_line_pages.dart';
 import 'my_cards_page.dart';
+import 'earn_account_page.dart';
+import 'business_onboarding_page.dart';
 import 'my_loans_page.dart';
 import 'savings_products_page.dart';
 import 'statements_page.dart';
@@ -159,6 +161,12 @@ class _EBankShellState extends State<EBankShell> {
         break;
       case '/card':
         content = CardActivityPage(appContext: appContext);
+        break;
+      case '/earn':
+        content = EarnAccountPage(appContext: appContext);
+        break;
+      case '/business-onboarding':
+        content = BusinessOnboardingPage(appContext: appContext);
         break;
       case '/savings':
         content = SavingsProductsPage(appContext: appContext);
@@ -336,6 +344,20 @@ class _EBankShellState extends State<EBankShell> {
                       icon: Icons.credit_card_outlined,
                       label: 'My Cards',
                       route: '/cards',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.savings_outlined,
+                      label: 'Earn',
+                      route: '/earn',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.business_outlined,
+                      label: 'Business',
+                      route: '/business-onboarding',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
