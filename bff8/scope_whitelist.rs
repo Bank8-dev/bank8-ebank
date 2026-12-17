@@ -52,11 +52,6 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         "bank8:lending:loans:read".to_string(),
         "bank8:lending:loans:write".to_string(),
         "bank8:lending:schedules:read".to_string(),
-        // Compliance - business onboarding (Business Earn): a business opens
-        // its entity record and names the authorised signatory. KYC read/write
-        // only; the staff case and alerts surfaces stay out of the app.
-        "bank8:compliance:kyc:read".to_string(),
-        "bank8:compliance:kyc:write".to_string(),
         "openfin8:ca:provider:read".to_string(),
         "openfin8:ca:provider:write".to_string(),
         "openfin8:ca:admin".to_string(),
@@ -69,7 +64,6 @@ pub static E_BANK_SCOPE_WHITELIST: ScopeWhitelist = ScopeWhitelist {
         "ledger".to_string(),
         "payments".to_string(),
         "lending".to_string(),
-        "compliance".to_string(),
         "fdx".to_string(),
         "db".to_string(),
         "storage".to_string(),

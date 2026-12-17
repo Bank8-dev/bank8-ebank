@@ -26,9 +26,6 @@ class EBankServices {
   final BffApiClient payments;
   /// Lending: the borrower's applications, loans, schedules and repayments.
   final BffApiClient lending;
-  /// Compliance: the business onboarding surface (entity verification and the
-  /// authorised signatory) and KYC records.
-  final BffApiClient compliance;
   /// The credit-decisioning service (generic credit-line contract): the
   /// customer's card line, certificate, draws and sweep settings. The
   /// service is a COMPOSED vertical the instance may not have - the
@@ -97,7 +94,6 @@ class EBankServices {
     required this.ledger,
     required this.payments,
     required this.lending,
-    required this.compliance,
     this.credit,
     required this.openBanking,
     required this.db,
@@ -123,7 +119,6 @@ class EBankServices {
       ledger: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-ledger', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       payments: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-payments', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       lending: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-lending', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      compliance: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-compliance', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       openBanking: BffApiClient(bffBaseUrl: base, serviceName: 'openfin8-ca', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       db: BffApiClient(bffBaseUrl: base, serviceName: 'db', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
       storage: BffApiClient(bffBaseUrl: base, serviceName: 'storage', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
@@ -151,7 +146,6 @@ class EBankServices {
       ledger: base.ledger,
       payments: base.payments,
       lending: base.lending,
-      compliance: base.compliance,
       credit: BffApiClient(
         bffBaseUrl: base.ledger.bffBaseUrl,
         serviceName: provider,

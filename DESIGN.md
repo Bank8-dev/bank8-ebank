@@ -110,8 +110,6 @@ service-owned and referenced by id:
 | Provider profile, recipients, open-banking consents | OpenFin8 | read/revoke via `/fdx/v6/*` + `/v1/admin/recipients` |
 | Statement objects | storage | signed-read URLs only (`POST /v1/storage/sign-read`) |
 | Notifications | post | inbox read + mark-read (`/v1/messages*`) |
-| Earn account and debit card | Bank8:Ledger + Bank8:Payments | the near-zero spending account and its debit card: `GET /v1/accounts`, `GET /v1/accounts/{id}/transactions`, `GET /v1/cards`; the page reads the ledger's own figures and computes no balance |
-| Business onboarding | Bank8:Compliance + Bank8:Ledger | the business entity and its authorised signatory (`POST /v1/customers/{id}/business`, `POST /v1/customers/{id}/signatories`), then the business account via `POST /v1/accounts` |
 
 The client keeps only ephemeral UI state (form drafts, page navigation,
 current route). There is no local persistence beyond the browser session.
