@@ -24,8 +24,14 @@ import 'package:sentin8/sentin8.dart';
 class EBankServices {
   final BffApiClient ledger;
   final BffApiClient payments;
+
   /// Lending: the borrower's applications, loans, schedules and repayments.
   final BffApiClient lending;
+
+  /// Compliance: the onboarding application, its identity check and the
+  /// operator's decision (BRD-10 / APP-3).
+  final BffApiClient compliance;
+
   /// The credit-decisioning service (generic credit-line contract): the
   /// customer's card line, certificate, draws and sweep settings. The
   /// service is a COMPOSED vertical the instance may not have - the
@@ -75,6 +81,7 @@ class EBankServices {
     }
     return null;
   }
+
   /// Open banking rides OpenFin8 - the per-jurisdiction FDX provider
   // surfaces are openfin8-ca/us/uk/eu (here: the Canada deployment the
   // eBank app is scoped to).
@@ -94,6 +101,7 @@ class EBankServices {
     required this.ledger,
     required this.payments,
     required this.lending,
+    required this.compliance,
     this.credit,
     required this.openBanking,
     required this.db,
@@ -116,14 +124,60 @@ class EBankServices {
   }) {
     final base = bffBaseUrl.replaceAll(RegExp(r'/+$'), '');
     return EBankServices._(
-      ledger: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-ledger', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      payments: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-payments', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      lending: BffApiClient(bffBaseUrl: base, serviceName: 'bank8-lending', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      openBanking: BffApiClient(bffBaseUrl: base, serviceName: 'openfin8-ca', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      db: BffApiClient(bffBaseUrl: base, serviceName: 'db', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      storage: BffApiClient(bffBaseUrl: base, serviceName: 'storage', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      post: BffApiClient(bffBaseUrl: base, serviceName: 'post', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
-      auth: BffApiClient(bffBaseUrl: base, serviceName: 'auth', csrfToken: csrfToken, correlationId: correlationId, sessionToken: sessionToken),
+      ledger: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'bank8-ledger',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      payments: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'bank8-payments',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      lending: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'bank8-lending',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      compliance: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'bank8-compliance',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      openBanking: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'openfin8-ca',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      db: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'db',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      storage: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'storage',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      post: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'post',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
+      auth: BffApiClient(
+          bffBaseUrl: base,
+          serviceName: 'auth',
+          csrfToken: csrfToken,
+          correlationId: correlationId,
+          sessionToken: sessionToken),
     );
   }
 
@@ -146,6 +200,7 @@ class EBankServices {
       ledger: base.ledger,
       payments: base.payments,
       lending: base.lending,
+      compliance: base.compliance,
       credit: BffApiClient(
         bffBaseUrl: base.ledger.bffBaseUrl,
         serviceName: provider,

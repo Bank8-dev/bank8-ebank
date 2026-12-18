@@ -23,6 +23,7 @@ export 'my_cards_page.dart';
 export 'savings_products_page.dart';
 export 'statements_page.dart';
 export 'open_banking_consent_dashboard_page.dart';
+export 'onboarding_page.dart';
 export 'admin/admin_dashboard_page.dart';
 export 'admin/admin_products_page.dart';
 export 'admin/admin_open_banking_page.dart';

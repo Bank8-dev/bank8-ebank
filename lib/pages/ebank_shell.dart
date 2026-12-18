@@ -29,6 +29,7 @@ import 'open_banking_consent_dashboard_page.dart';
 import 'admin/admin_dashboard_page.dart';
 import 'admin/admin_products_page.dart';
 import 'admin/admin_open_banking_page.dart';
+import 'onboarding_page.dart';
 
 /// Main app shell with navigation.
 /// Shows landing page when signed out, dashboard when signed in.
@@ -141,6 +142,9 @@ class _EBankShellState extends State<EBankShell> {
         break;
       case '/transfers':
         content = TransferPage(appContext: appContext);
+        break;
+      case '/onboarding':
+        content = OnboardingPage(appContext: appContext);
         break;
       case '/payments':
         content = PaymentListPage(appContext: appContext);
@@ -294,6 +298,13 @@ class _EBankShellState extends State<EBankShell> {
                       icon: Icons.account_balance_wallet_outlined,
                       label: 'Accounts',
                       route: '/accounts',
+                      current: _currentRoute,
+                      onTap: _navigate,
+                    ),
+                    _NavItem(
+                      icon: Icons.person_add_alt_outlined,
+                      label: 'Open an account',
+                      route: '/onboarding',
                       current: _currentRoute,
                       onTap: _navigate,
                     ),
