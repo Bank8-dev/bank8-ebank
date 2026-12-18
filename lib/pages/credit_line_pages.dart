@@ -304,21 +304,13 @@ class _CardActivityPageState extends State<CardActivityPage> {
       children: [
         Text('Card activity', style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
-        Text('Every purchase shows which part of your line funded it and what '
-            'it has cost so far.',
+        Text('Every purchase shows which part of your line funded it.',
             style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 16),
         if (_draws.isEmpty)
           const Text('No purchases yet.')
         else
           ..._draws.map((d) {
-            final costs = (d['cost_rows'] as List? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .toList(growable: false);
-            final total = costs.cast<Map<String, dynamic>?>().firstWhere(
-                  (c) => c?['key'] == 'total',
-                  orElse: () => null,
-                );
             return Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -342,28 +334,6 @@ class _CardActivityPageState extends State<CardActivityPage> {
                       '${d['at']?.toString() ?? ''} - funded by ${d['tranche'] ?? '-'}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    if (total != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                              child: Text(
-                                  'Cost so far: ${total['label'] ?? 'total'}',
-                                  style:
-                                      Theme.of(context).textTheme.bodySmall)),
-                          Text(_money(total['amount'])),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                              child: Text('If you had paid cash instead',
-                                  style:
-                                      Theme.of(context).textTheme.bodySmall)),
-                          Text(_money(d['cash_equivalent_cost'])),
-                        ],
-                      ),
-                    ],
                   ],
                 ),
               ),
