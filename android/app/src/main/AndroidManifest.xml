@@ -10,9 +10,19 @@
          alert is silently dropped. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- Biometric unlock (APP-8): BiometricPrompt with a fallback to the device
+         credential. The session token itself is never biometric-gated in the
+         UI only; this permission is what the system prompt needs. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+
+    <!-- allowBackup=false with explicit data extraction rules: a bank app must
+         not leak the session credential into a cloud backup (APP-8). -->
     <application
         android:label="ebank"
         android:name="${applicationName}"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

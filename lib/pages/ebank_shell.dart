@@ -30,6 +30,7 @@ import 'admin/admin_dashboard_page.dart';
 import 'admin/admin_products_page.dart';
 import 'admin/admin_open_banking_page.dart';
 import 'onboarding_page.dart';
+import 'lock_gate.dart';
 
 /// Main app shell with navigation.
 /// Shows landing page when signed out, dashboard when signed in.
@@ -201,7 +202,7 @@ class _EBankShellState extends State<EBankShell> {
     // conventional phone pattern and keeps the full width for content.
     final compact = MediaQuery.sizeOf(context).width < 700;
 
-    return Scaffold(
+    final shell = Scaffold(
       appBar: compact
           ? AppBar(
               title: Text(appContext.runtimeContext.displayName,
@@ -231,6 +232,14 @@ class _EBankShellState extends State<EBankShell> {
                 ),
               ],
             ),
+    );
+    // APP-8: the signed-in shell sits behind the app lock. The lock prompts
+    // with the platform biometric (device credential as the fallback) and
+    // re-locks after the background timeout; "Sign in again" clears the
+    // session rather than leaving a credential at rest.
+    return LockGate(
+      onSignOut: () => appContext.auth.signOut(),
+      child: shell,
     );
   }
 
