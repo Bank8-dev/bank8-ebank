@@ -412,3 +412,38 @@ String get platformLabel => Platform.isAndroid ? 'android' : 'ios';
 /// `s8.LandingPage` falls back to the address-bar OAuth redirect. The web half
 /// of this seam returns false; both halves must keep identical signatures.
 const bool isNativePlatform = true;
+
+/// File holding the customer's savings goals (APP-9).
+const _goalsFileName = 'savings_goals.json';
+
+/// Read the persisted savings goals (a JSON list), or an empty list when the
+/// customer has none yet.
+Future<List<Map<String, dynamic>>> loadSavingsGoals() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/$_goalsFileName');
+    if (!await file.exists()) return [];
+    final text = await file.readAsString();
+    final decoded = jsonDecode(text);
+    if (decoded is! List) return [];
+    return decoded
+        .whereType<Map>()
+        .map((m) => m.cast<String, dynamic>())
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+/// Persist the customer's savings goals.
+Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$_goalsFileName');
+    await file.writeAsString(jsonEncode(goals));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}

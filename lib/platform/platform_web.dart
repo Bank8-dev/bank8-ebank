@@ -7,6 +7,7 @@
 
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:async';
+import 'dart:convert';
 
 // ignore: avoid_web_libraries_in_flutter
 import 'package:web/web.dart' as web;
@@ -108,3 +109,33 @@ const bool isNativePlatform = false;
 /// bar), so this is always a no-op. Present so the shared route generator can
 /// call it on either platform - both halves must keep the same signature.
 void completePendingHandoff(Uri uri) {}
+
+// ── Savings goals (web) ────────────────────────────────────────
+
+const _goalsKey = 'ebank.savings_goals';
+
+/// Read the customer's savings goals from the browser's local storage.
+Future<List<Map<String, dynamic>>> loadSavingsGoals() async {
+  try {
+    final raw = web.window.localStorage.getItem(_goalsKey);
+    if (raw == null || raw.isEmpty) return [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return [];
+    return decoded
+        .whereType<Map>()
+        .map((m) => m.cast<String, dynamic>())
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+/// Persist the customer's savings goals in the browser's local storage.
+Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
+  try {
+    web.window.localStorage.setItem(_goalsKey, jsonEncode(goals));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
