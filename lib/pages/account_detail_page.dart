@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../app_context.dart';
+import '../responsive.dart';
 import '../hooks.dart';
 
 class AccountDetailPage extends StatefulWidget {
@@ -229,12 +230,11 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
   Widget _infoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Sentin8Spacing.xs),
-      child: Row(
-        children: [
-          SizedBox(
-              width: 160, child: Text(label, style: Sentin8Text.labelSmall)),
-          Expanded(child: Text(value, style: Sentin8Text.bodyMedium)),
-        ],
+      child: AdaptiveInfoRow(
+        label: label,
+        value: value,
+        labelStyle: Sentin8Text.labelSmall,
+        valueStyle: Sentin8Text.bodyMedium,
       ),
     );
   }

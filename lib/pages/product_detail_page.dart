@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../app_context.dart';
+import '../responsive.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final EBankContext appContext;
@@ -167,16 +168,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ..._keyInfoEntries(type, params).map((entry) => Padding(
                         padding:
                             const EdgeInsets.only(bottom: Sentin8Spacing.xs),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                                width: 180,
-                                child: Text(entry.$1,
-                                    style: Sentin8Text.labelSmall)),
-                            Expanded(
-                                child: Text(entry.$2,
-                                    style: Sentin8Text.bodyMedium)),
-                          ],
+                        child: AdaptiveInfoRow(
+                          label: entry.$1,
+                          value: entry.$2,
+                          labelStyle: Sentin8Text.labelSmall,
+                          valueStyle: Sentin8Text.bodyMedium,
                         ),
                       )),
                 ],
