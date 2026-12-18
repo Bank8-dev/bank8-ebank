@@ -191,6 +191,35 @@ service-owned and referenced by id:
 The client keeps only ephemeral UI state (form drafts, page navigation,
 current route). There is no local persistence beyond the browser session.
 
+### Statements and external links on mobile (APP-6)
+
+**A statement download saves to the device.** The storage service issues a
+short-lived signed URL for the statement object, and the app fetches the bytes
+from it and hands them to the platform seam
+(`platform.fetchSignedUrl`, `platform.saveStatementFile`): the phone writes the
+file under the app's external files directory (`Download/`, no runtime storage
+permission on any supported Android version), the browser triggers a download.
+The signed URL is never shown to the customer as the result of a download -
+that is a link they would have to copy somewhere else, not a saved statement.
+The pure half (`statement_download.dart`) owns the decision of WHAT is saved:
+the filename (period and date, sanitised against path separators, control
+characters and trailing dots, extension from the content type), the 32 MB size
+guard (a statement is a PDF, not a stream), the content sniff (a JSON envelope
+is never saved as a statement), and the URL check (only http/https with a host
+is fetched). A failed read is reported in the customer's words, never saved.
+
+**A message link opens safely.** Message bodies are untrusted text, so a URL in
+one never goes straight to the OS browser. `classifyExternalLink`
+(`external_links.dart`) permits only an absolute `https` URL with a host and no
+embedded credentials: `http`, `javascript:`, `data:`, `intent:`, `file:`,
+`mailto:` and `tel:` links are refused with a plain reason. A permitted link
+passes through an interstitial that names the full destination (host, path and
+query) and asks the customer to confirm before the OS browser opens it - the
+destination is the one piece of evidence a customer can check. The CIBA
+approval flow opens its verification URI directly (the URL is not message
+content: it came from the platform's own request), so approval is not slowed by
+an interstitial.
+
 ## 4. API Surface
 
 All backend calls are BFF-proxied (`https://{bff}/proxy/{service}/path`); the

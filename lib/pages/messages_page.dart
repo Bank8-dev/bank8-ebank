@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import '../platform/platform.dart';
+import '../external_links.dart';
 import '../app_context.dart';
 import '../theme.dart';
 import '../notification_sse.dart';
@@ -299,7 +300,8 @@ class _MessageTile extends StatelessWidget {
       children: [
         ListTile(
           leading: Icon(_categoryIcon(category),
-              color: isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
+              color:
+                  isRead ? Sentin8Colors.textSecondary : Sentin8Colors.primary),
           title: Text(
             subject,
             style: Sentin8Text.bodyMedium.copyWith(
@@ -308,19 +310,19 @@ class _MessageTile extends StatelessWidget {
           ),
           subtitle: Text(
             '$messageType · $timeStr',
-            style:
-                Sentin8Text.labelSmall.copyWith(color: Sentin8Colors.textSecondary),
+            style: Sentin8Text.labelSmall
+                .copyWith(color: Sentin8Colors.textSecondary),
           ),
-      trailing: isRead
-          ? const Icon(Icons.check_circle_outline,
-              size: 16, color: Sentin8Colors.textSecondary)
-          : Container(
-              width: 10,
-              height: 10,
-              decoration: const BoxDecoration(
-                  color: Sentin8Colors.primary, shape: BoxShape.circle),
-            ),
-      onTap: onTap,
+          trailing: isRead
+              ? const Icon(Icons.check_circle_outline,
+                  size: 16, color: Sentin8Colors.textSecondary)
+              : Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                      color: Sentin8Colors.primary, shape: BoxShape.circle),
+                ),
+          onTap: onTap,
         ),
         // An actionable CIBA request is decided FROM THE LIST: the customer
         // sees the binding message and the approve panel inline, without
@@ -328,8 +330,8 @@ class _MessageTile extends StatelessWidget {
         // panel for messages opened directly.
         if (CibaRequest.fromMessage(message) != null) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(Sentin8Spacing.lg, 0,
-                Sentin8Spacing.lg, Sentin8Spacing.md),
+            padding: const EdgeInsets.fromLTRB(
+                Sentin8Spacing.lg, 0, Sentin8Spacing.lg, Sentin8Spacing.md),
             child: _CibaApprovalPanel(
               request: CibaRequest.fromMessage(message)!,
               appContext: appContext,
@@ -466,9 +468,11 @@ class _MessageBody extends StatelessWidget {
             color: Sentin8Colors.primary, decoration: TextDecoration.underline),
         recognizer: TapGestureRecognizer()
           ..onTap = () {
-            final url = match.group(0)!;
-            // Web: a new tab. Native: the OS browser/app (url_launcher).
-            openExternalUrl(url);
+            // APP-6: never hand the link straight to the OS. A message body is
+            // untrusted text, so the destination is classified first (https
+            // only, no credentials, a real host) and the customer is shown
+            // where it leads before leaving the app.
+            confirmAndOpenExternalLink(context, match.group(0)!);
           },
       ));
       lastEnd = match.end;
@@ -628,4 +632,70 @@ class _CibaApprovalPanelState extends State<_CibaApprovalPanel> {
       ),
     );
   }
+}
+
+// ── Safe external links (APP-6) ─────────────────────────────────────────────
+
+/// Classify [url], show the customer where it leads, and open it only after
+/// they agree.
+///
+/// A message body is untrusted text. Only an https URL with a real host and no
+/// embedded credentials may be opened; anything else is refused with the
+/// reason, and a permitted link passes through an interstitial naming the
+/// destination - the one piece of evidence a customer can check before the OS
+/// browser takes over.
+Future<void> confirmAndOpenExternalLink(
+    BuildContext context, String url) async {
+  final decision = classifyExternalLink(url);
+  if (!decision.allowed) {
+    final reason = switch (decision.blocked) {
+      ExternalLinkBlock.scheme =>
+        'This link does not use a secure web address, so it was not opened.',
+      ExternalLinkBlock.credentials =>
+        'This link hides its real destination, so it was not opened.',
+      ExternalLinkBlock.host =>
+        'This link has no destination, so it was not opened.',
+      _ => 'This link is not valid, so it was not opened.',
+    };
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+    return;
+  }
+  final destination = externalLinkDestination(decision);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Leaving the app'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'You are about to open this address in your browser:',
+          ),
+          const SizedBox(height: 12),
+          SelectableText(
+            destination,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Only continue if you recognise this address.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Open in browser'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  await openExternalUrl(decision.uri!.toString());
 }

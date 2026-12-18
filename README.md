@@ -137,6 +137,15 @@ The generated identity is committed: a build never depends on the generator
 having run, and `make brand-check` plus `test/brand_identity_test.dart` fail
 when it drifts. Full design in `DESIGN.md` ("The Android application").
 
+## 5.2 Statements and external links
+
+A statement download fetches the signed URL's bytes and saves them to the
+device (`fetchSignedUrl` / `saveStatementFile` per platform); the signed URL is
+never shown as the result. A message link is classified first - only https with
+a host and no credentials may open - and passes through an interstitial naming
+the destination. The pure rules live in `statement_download.dart` and
+`external_links.dart` with unit tests.
+
 ## 6. Internal Implementation & Invariants (Private Design)
 
 - **Routing is hash-based inside the shell**; `url_router.dart` only

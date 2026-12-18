@@ -10,9 +10,13 @@ import 'dart:async';
 import 'dart:convert';
 
 // ignore: avoid_web_libraries_in_flutter
+import 'dart:js_interop';
+import 'dart:typed_data';
+
 import 'package:web/web.dart' as web;
 
 import '../native_handoff.dart';
+import '../statement_download.dart';
 
 /// The app's own origin.
 ///
@@ -137,5 +141,53 @@ Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+// ── Statement download and save (APP-6) ─────────────────────────────────────
+
+/// Fetch the bytes behind a signed URL with the browser's fetch API.
+///
+/// `window.fetch` rather than `HttpRequest`: the latter lives in `dart:html`,
+/// which `package:web` replaced and the wasm build rejects.
+Future<StatementFetchResult?> fetchSignedUrl(String url) async {
+  try {
+    final response = await web.window.fetch(url.toJS).toDart;
+    if (!response.ok) return null;
+    final buffer = await response.arrayBuffer().toDart;
+    final contentType = response.headers.get('content-type');
+    return StatementFetchResult(
+      bytes: buffer.toDart.asUint8List(),
+      contentType: contentType,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Save a statement in the browser by handing the bytes to a download.
+Future<StatementSaveResult> saveStatementFile({
+  required String fileName,
+  required Uint8List bytes,
+}) async {
+  try {
+    final blob = web.Blob(
+      <JSAny>[bytes.toJS].toJS,
+      web.BlobPropertyBag(type: 'application/octet-stream'),
+    );
+    final url = web.URL.createObjectURL(blob);
+    final anchor = web.HTMLAnchorElement()
+      ..href = url
+      ..download = fileName
+      ..style.display = 'none';
+    web.document.body?.append(anchor);
+    anchor.click();
+    anchor.remove();
+    web.URL.revokeObjectURL(url);
+    return StatementSaveResult.saved(fileName);
+  } catch (_) {
+    return StatementSaveResult.failed(
+      'The statement could not be saved in this browser.',
+    );
   }
 }

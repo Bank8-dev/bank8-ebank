@@ -25,6 +25,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../native_handoff.dart';
+import '../statement_download.dart';
 
 /// File holding the enrolled instance origin.
 ///
@@ -445,5 +446,65 @@ Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+// ── Statement download and save (APP-6) ─────────────────────────────────────
+//
+// The statement bytes come from the short-lived signed URL the storage service
+// issues, and land in the customer's Downloads directory on the phone. The URL
+// is https and short-lived; the app buffers one statement at a time (the size
+// guard lives in `statement_download.dart`).
+
+/// Fetch the bytes behind a signed URL.
+///
+/// Returns null on a non-2xx answer so the caller reports the failed read
+/// rather than saving an error page as a statement.
+Future<StatementFetchResult?> fetchSignedUrl(String url) async {
+  final client = HttpClient();
+  try {
+    final request = await client.getUrl(Uri.parse(url));
+    final response = await request.close();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      await response.drain<void>();
+      return null;
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      builder.add(chunk);
+    }
+    return StatementFetchResult(
+      bytes: builder.takeBytes(),
+      contentType: response.headers.contentType?.mimeType,
+    );
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// Save a statement file to the customer's Downloads directory.
+///
+/// Native has no browser download shelf, so the file goes to the app's
+/// external files directory (`Android/data/<package>/files/Download`), which
+/// needs no runtime permission on any supported Android version and is visible
+/// to the customer's file manager.
+Future<StatementSaveResult> saveStatementFile({
+  required String fileName,
+  required Uint8List bytes,
+}) async {
+  try {
+    final base = await getExternalStorageDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final dir = Directory('${base.path}/Download');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$fileName');
+    await file.writeAsBytes(bytes, flush: true);
+    return StatementSaveResult.saved(file.path);
+  } catch (e) {
+    return StatementSaveResult.failed(
+      'The statement could not be saved on this device.',
+    );
   }
 }

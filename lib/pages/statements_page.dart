@@ -5,9 +5,17 @@
 
 // eBank statements page - statement list and download via Storage signed URLs.
 // Statements - list and download via BFF → Storage signed URLs.
+//
+// APP-6: the download SAVES THE STATEMENT TO THE DEVICE. The signed URL is an
+// address on the customer's network; handing it to the customer in a snackbar
+// is not a download - it is a link they would have to copy somewhere else.
+// The bytes are fetched here and handed to the platform seam, which writes the
+// file (a Download directory on the phone, a browser download on the web).
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../app_context.dart';
+import '../statement_download.dart';
+import '../platform/platform.dart';
 
 class StatementsPage extends StatefulWidget {
   final EBankContext appContext;
@@ -59,32 +67,57 @@ class _StatementsPageState extends State<StatementsPage> {
     }
   }
 
+  /// Statements currently being saved, so a second tap does not start a
+  /// second download of the same object.
+  final Set<String> _saving = {};
+
   Future<void> _downloadStatement(Map<String, dynamic> statement) async {
     final objectPath = statement['objectPath'] as String?;
     if (objectPath == null) return;
-
+    if (_saving.contains(objectPath)) return;
+    setState(() => _saving.add(objectPath));
     try {
-      // Download through a Storage signed URL via the BFF proxy.
+      // Ask the storage service for the short-lived signed URL, then fetch
+      // the bytes and save them. The URL itself is never shown as the result.
       final response = await widget.appContext.services!.storage.post(
         '/v1/storage/sign-read',
         body: {'objectPath': objectPath},
       );
-
-      if (response.isSuccess && response.data != null) {
-        final signedUrl = response.data!['signedUrl'] as String?;
-        if (signedUrl != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Statement download initiated: $signedUrl')),
-          );
-        }
+      final signedUrl = response.isSuccess
+          ? (response.data?['signedUrl'] as String?)
+          : null;
+      if (signedUrl == null || signedUrl.isEmpty) {
+        _report('The statement is not available right now. Please try again.');
+        return;
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Download failed: $e')),
-        );
+      final download = await fetchStatement(
+        signedUrl: signedUrl,
+        period: statement['period'] as String?,
+        date: statement['date'] as String?,
+        fetch: fetchSignedUrl,
+      );
+      final saved = await saveStatementFile(
+        fileName: download.fileName,
+        bytes: download.bytes,
+      );
+      if (saved.ok) {
+        _report('Saved ${download.fileName} to your device.');
+      } else {
+        _report(saved.error ?? 'The statement could not be saved.');
       }
+    } on StatementDownloadException catch (e) {
+      _report(e.message);
+    } catch (_) {
+      _report('The statement could not be saved. Please try again.');
+    } finally {
+      if (mounted) setState(() => _saving.remove(objectPath));
     }
+  }
+
+  void _report(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -142,11 +175,24 @@ class _StatementsPageState extends State<StatementsPage> {
                               (size != null ? ' · ${_formatSize(size)}' : ''),
                           style: Sentin8Text.labelSmall,
                         ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.download,
-                              color: Sentin8Colors.primary),
-                          onPressed: () => _downloadStatement(statement),
-                        ),
+                        trailing: _saving.contains(statement['objectPath'])
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Sentin8Colors.primary,
+                                  ),
+                                ),
+                              )
+                            : IconButton(
+                                icon: const Icon(Icons.download,
+                                    color: Sentin8Colors.primary),
+                                onPressed: () =>
+                                    _downloadStatement(statement),
+                              ),
                       ),
                     );
                   },
