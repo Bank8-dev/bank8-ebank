@@ -66,7 +66,7 @@ class _DashboardPageState extends State<DashboardPage> {
     try {
       final lines = await svc.get('/v1/credit-lines');
       if (!lines.isSuccess || !mounted) return;
-      final rows = (lines.data as List? ?? const [])
+      final rows = (lines.data?['data'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .toList(growable: false);
       if (rows.isEmpty) {

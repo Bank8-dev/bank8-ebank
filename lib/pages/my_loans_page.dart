@@ -53,7 +53,7 @@ class _MyLoansPageState extends State<MyLoansPage> {
     try {
       final res = await widget.appContext.services!.lending.get('/v1/loans');
       if (res.isSuccess) {
-        loans = (res.data as List? ?? const [])
+        loans = (res.data?['data'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList(growable: false);
       } else {
@@ -82,7 +82,7 @@ class _MyLoansPageState extends State<MyLoansPage> {
       final res =
           await widget.appContext.services!.lending.get('/v1/loans/$id/schedule');
       if (res.isSuccess) {
-        schedule = (res.data as List? ?? const [])
+        schedule = (res.data?['data'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList(growable: false);
       }

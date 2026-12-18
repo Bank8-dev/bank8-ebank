@@ -61,7 +61,7 @@ class _MyCardsPageState extends State<MyCardsPage> {
     try {
       final res = await svc.get('/v1/cards');
       if (res.isSuccess) {
-        cards = (res.data as List? ?? const [])
+        cards = (res.data?['data'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList(growable: false);
       } else {

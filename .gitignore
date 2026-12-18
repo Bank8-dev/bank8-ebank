@@ -31,3 +31,6 @@ ios/.symlinks/
 # Release signing material (APP-1) - never commit a keystore
 android/app/release.jks
 android/key.properties
+
+# Scratch files - never committed
+.tmp/

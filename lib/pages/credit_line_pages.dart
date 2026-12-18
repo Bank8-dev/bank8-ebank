@@ -77,7 +77,7 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
     try {
       final res = await svc.get('/v1/credit-lines');
       if (res.isSuccess) {
-        final rows = (res.data as List? ?? const [])
+        final rows = (res.data?['data'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList();
         line = rows.isEmpty ? null : rows.first;
@@ -91,7 +91,7 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
           }
           final sweeps = await svc.get('/v1/credit-lines/$id/sweeps');
           if (sweeps.isSuccess) {
-            settings = (sweeps.data as List? ?? const [])
+            settings = (sweeps.data?['data'] as List? ?? const [])
                 .whereType<Map<String, dynamic>>()
                 .toList(growable: false);
           }
@@ -280,7 +280,7 @@ class _CardActivityPageState extends State<CardActivityPage> {
     try {
       final res = await svc.get('/v1/draws');
       if (res.isSuccess) {
-        draws = (res.data as List? ?? const [])
+        draws = (res.data?['data'] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
             .toList(growable: false);
       } else {
