@@ -21,6 +21,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_context.dart';
+import '../funding_attribution.dart';
 import '../theme.dart';
 
 String _money(Object? v) {
@@ -120,8 +121,8 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
     setState(() => _busy = true);
     try {
       final enabled = setting['enabled'] == true;
-    final svc = widget.appContext.services?.credit;
-    if (svc == null) return;
+      final svc = widget.appContext.services?.credit;
+      if (svc == null) return;
       final res = await svc.put('/v1/credit-lines/$lineId/sweeps/$source',
           body: {'enabled': !enabled});
       if (mounted) {
@@ -142,10 +143,12 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Sentin8Colors.primary));
+      return const Center(
+          child: CircularProgressIndicator(color: Sentin8Colors.primary));
     }
     if (_message != null && _line == null) {
-      return Center(child: Text(_message!, style: const TextStyle(color: Colors.red)));
+      return Center(
+          child: Text(_message!, style: const TextStyle(color: Colors.red)));
     }
     if (_line == null) {
       return const Center(child: Text('No credit line yet.'));
@@ -157,7 +160,8 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('My credit line', style: Theme.of(context).textTheme.headlineMedium),
+        Text('My credit line',
+            style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
         Text(
           'Status: ${_line!['status'] ?? '-'} - ${_line!['denomination'] ?? ''}',
@@ -207,10 +211,12 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Repayment sweep', style: Theme.of(context).textTheme.titleMedium),
+            Text('Repayment sweep',
+                style: Theme.of(context).textTheme.titleMedium),
             if (_busy)
               const SizedBox(
-                  width: 16, height: 16,
+                  width: 16,
+                  height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2)),
           ],
         ),
@@ -225,10 +231,10 @@ class _MyCreditLinePageState extends State<MyCreditLinePage> {
           const Text('No sweep sources configured.')
         else
           ..._settings.map((s) => SwitchListTile(
-                title: Text(s['label']?.toString() ?? s['source']?.toString() ?? ''),
-                subtitle: s['cap'] != null
-                    ? Text('Cap ${_money(s['cap'])}')
-                    : null,
+                title: Text(
+                    s['label']?.toString() ?? s['source']?.toString() ?? ''),
+                subtitle:
+                    s['cap'] != null ? Text('Cap ${_money(s['cap'])}') : null,
                 value: s['enabled'] == true,
                 onChanged: _busy ? null : (_) => _toggleSweep(s),
               )),
@@ -294,15 +300,18 @@ class _CardActivityPageState extends State<CardActivityPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Sentin8Colors.primary));
+      return const Center(
+          child: CircularProgressIndicator(color: Sentin8Colors.primary));
     }
     if (_message != null && _draws.isEmpty) {
-      return Center(child: Text(_message!, style: const TextStyle(color: Colors.red)));
+      return Center(
+          child: Text(_message!, style: const TextStyle(color: Colors.red)));
     }
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Card activity', style: Theme.of(context).textTheme.headlineMedium),
+        Text('Card activity',
+            style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
         Text('Every purchase shows which part of your line funded it.',
             style: Theme.of(context).textTheme.bodySmall),
@@ -312,29 +321,39 @@ class _CardActivityPageState extends State<CardActivityPage> {
         else
           ..._draws.map((d) {
             return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            d['description']?.toString() ?? 'Purchase',
-                            style: Theme.of(context).textTheme.titleMedium,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PurchaseDetailPage(draw: d),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              d['description']?.toString() ?? 'Purchase',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
                           ),
-                        ),
-                        Text(_money(d['amount']),
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${d['at']?.toString() ?? ''} - funded by ${d['tranche'] ?? '-'}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                          Text(_money(d['amount']),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${d['at']?.toString() ?? ''} - ${fundingSourceLabel(d['tranche']?.toString())}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -344,5 +363,58 @@ class _CardActivityPageState extends State<CardActivityPage> {
   }
 }
 
+/// One purchase's detail: what funded it, in the customer's words (APP-5).
+///
+/// The funding source is the credit engine's tranche key said plainly - the
+/// short-term allowance, or the line backed by the pledged assets - never the
+/// engine's internal key. No rate and no selling counterfactual is shown: a
+/// line carries no rate (TST-6), and a promise the engine does not serve is
+/// worse than silence.
+class PurchaseDetailPage extends StatelessWidget {
+  const PurchaseDetailPage({super.key, required this.draw});
+
+  final Map<String, dynamic> draw;
+
+  @override
+  Widget build(BuildContext context) {
+    final tranche = draw['tranche']?.toString();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Purchase')),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(draw['description']?.toString() ?? 'Purchase',
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text(_money(draw['amount']),
+              style: Theme.of(context).textTheme.headlineLarge),
+          const SizedBox(height: 16),
+          Text('When', style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Text(draw['at']?.toString() ?? '-',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 16),
+          Text('What funded it',
+              style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Text(fundingSourceLabel(tranche),
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(fundingSourceExplanation(tranche),
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 24),
+          Text(
+            'A purchase is drawn at the moment the card is tapped. Your line '
+            'does not carry an interest rate, so there is no cost to show '
+            'here - what you owe is the amount above.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A named route helper so the shell can address these pages.
-String creditPageRouteName(String page) => page == 'activity' ? '/card' : '/credit-line';
+String creditPageRouteName(String page) =>
+    page == 'activity' ? '/card' : '/credit-line';
