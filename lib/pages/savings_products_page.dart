@@ -93,8 +93,7 @@ class _SavingsProductsPageState extends State<SavingsProductsPage> {
       if (id == null || id.isEmpty) continue;
       try {
         final res = await svc.ledger.get('/v1/accounts/$id/transactions');
-        final data = res.data;
-        final rows = data is List ? data : (data is Map ? data['data'] : null);
+        final rows = res.data?['data'];
         if (rows is List) {
           all.addAll(
               rows.whereType<Map>().map((m) => m.cast<String, dynamic>()));

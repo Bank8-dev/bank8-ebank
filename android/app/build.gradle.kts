@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The application identity is BRAND DATA (brand/ebank.json, rendered to
+// android/brand.properties by `make brand-android`). `namespace` stays the
+// fixed Kotlin/Java package the sources are declared in; `applicationId` is
+// what the OS installs and what the BFF's native redirect scheme names.
+val brand = Properties().apply {
+    val file = rootProject.file("brand.properties")
+    require(file.isFile) {
+        "android/brand.properties is missing - run `make brand-android` in the app root"
+    }
+    file.inputStream().use { load(it) }
+}
+val brandApplicationId: String = brand.getProperty("applicationId")
 
 android {
     namespace = "com.bank8.ebank"
@@ -24,7 +39,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.bank8.ebank"
+        // `namespace` is the fixed source package; this is the BRAND identity
+        // an install carries (and the handoff scheme the OS routes back).
+        applicationId = brandApplicationId
         // WS4 (D7): 26 is the floor for BiometricPrompt + auth-bound Keystore
         // keys (`setUserAuthenticationRequired`), which the session-token
         // sealing depends on. Flutter's default is lower.
@@ -55,11 +72,47 @@ android {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
+    // Release signing comes from the environment, never from the repository:
+    // `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`
+    // and `ANDROID_KEY_PASSWORD` (the file is also accepted base64-encoded in
+    // `ANDROID_KEYSTORE_BASE64`, decoded by `make sign-prep`). A release build
+    // without a configured keystore FAILS rather than quietly shipping a
+    // debug-signed artifact under a bank's application id.
+    val releaseKeystorePath: String? =
+        System.getenv("ANDROID_KEYSTORE_PATH")
+            ?: System.getenv("ANDROID_KEYSTORE_FILE")
+    val releaseKeystorePassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    val releaseKeyAlias: String? = System.getenv("ANDROID_KEY_ALIAS")
+    val releaseKeyPassword: String? = System.getenv("ANDROID_KEY_PASSWORD")
+    val hasReleaseSigning =
+        !releaseKeystorePath.isNullOrBlank() && !releaseKeystorePassword.isNullOrBlank() &&
+            !releaseKeyAlias.isNullOrBlank() && !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        // One application id for both build types: the native handoff scheme
+        // IS this id (BFF `SENTIN8_BFF_NATIVE_APP_SCHEME`), so a debug suffix
+        // would make a debug build unable to complete sign-in against the
+        // instance the release build uses.
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                // Left null on purpose: `flutter build appbundle --release`
+                // then fails at the signing step with the AGP message rather
+                // than producing an unsigned or debug-signed release.
+                null
+            }
         }
     }
 }

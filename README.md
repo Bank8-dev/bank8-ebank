@@ -85,6 +85,14 @@ Components:
 - **Branding via `AppRuntimeContext`**: display-name fallback chain
   (instance → org → slug), primary/accent colors, logo URLs, theme mode -
   applied through `sentin8ThemeForContext`.
+- **Brand identity document** (`brand/ebank.json`): the application
+  identifier, name, colours, splash and icon raster. `tool/brand_identity.py`
+  (`make brand-android`) renders that one document into the Gradle
+  `applicationId`, the Android resource tree, the generated Dart identity
+  (`lib/brand_identity.g.dart`) and the Patrol block; `make brand-check`
+  fails when they drift. The manifest takes its label from `@string/app_name`
+  and its handoff scheme from `${applicationId}`, so a brand change moves the
+  OS install identity, the splash and the sign-in redirect together.
 
 ## 5. Rationale, Trade-offs, and Alternatives
 
@@ -108,6 +116,26 @@ Components:
 - **Fail-closed bootstrap.** An app that cannot prove its instance identity
   is not allowed into any page. Rejected: degraded mode with defaults
   (would cross-tenant on a mis-hosted instance).
+- **One artifact for browser and Android, identity from brand data.** The
+  browser bundle and the Android application are one source; the tenant origin
+  is discovered at first run (runtime enrollment), so no hostname, OAuth client
+  id or org name is compiled in and one build serves every customer. The
+  install identity (identifier, name, icon, splash) is a brand document, not a
+  per-tenant build flavour. Rejected: per-org flavours (a release matrix per
+  customer, plus the user must be told which artifact to install).
+- **Release signing from the environment, never from the repository.** A
+  release build without a configured keystore fails at the signing step rather
+  than shipping a debug-signed artifact under the bank's application id.
+
+## 5.1 Android application
+
+One application source serves the browser and Android. The install identity is
+brand data (`brand/ebank.json`); the app builds and installs with
+`make build-apk`, the release bundle with `make build-aab` (needs the release
+keystore environment), and the device harness runs with `make test-android`.
+The generated identity is committed: a build never depends on the generator
+having run, and `make brand-check` plus `test/brand_identity_test.dart` fail
+when it drifts. Full design in `DESIGN.md` ("The Android application").
 
 ## 6. Internal Implementation & Invariants (Private Design)
 

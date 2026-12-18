@@ -133,12 +133,15 @@ List<CategoryTotal> summarizeSpending(List<Map<String, dynamic>> transactions) {
     // with a positive amount; a negative amount is treated as a debit too.
     final isDebit = direction == 'debit' || value < 0;
     if (!isDebit) continue;
-    final signed = -value.abs();
+    // The amount is kept as the ledger sent it: the direction field already
+    // says which way the money moved, and a negative amount is the same debit
+    // written the other way. Negating it here would turn a spend into a
+    // credit-sized figure and break the largest-first ordering below.
     final category = categoryFor(txn['description'] as String?);
-    totals[category] = (totals[category] ?? 0) + signed;
+    totals[category] = (totals[category] ?? 0) + value;
   }
   final list = totals.entries.map((e) => CategoryTotal(e.key, e.value)).toList()
-    ..sort((a, b) => b.amount.compareTo(a.amount));
+    ..sort((a, b) => b.amount.abs().compareTo(a.amount.abs()));
   return list;
 }
 

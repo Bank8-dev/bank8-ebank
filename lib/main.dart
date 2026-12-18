@@ -21,6 +21,7 @@ import 'theme.dart';
 import 'app_context.dart';
 import 'bootstrap.dart';
 import 'native_handoff.dart' show handoffCodeFrom;
+import 'brand_identity.g.dart' show brandAppName;
 import 'pages/pages.dart';
 
 void main() async {
@@ -103,7 +104,7 @@ class _EBankAppState extends State<EBankApp> {
   Widget build(BuildContext context) {
     final isDark = _runtimeContext?.themeMode == 'dark';
     return MaterialApp(
-      title: _runtimeContext?.displayName ?? 'eBank',
+      title: _runtimeContext?.displayName ?? brandAppName,
       theme: isDark
           ? sentin8DarkThemeForContext(_runtimeContext!)
           : (_runtimeContext != null
@@ -117,7 +118,10 @@ class _EBankAppState extends State<EBankApp> {
 
   Widget _buildHome() {
     if (_bootstrapError != null) {
-      return BootstrapErrorPage(error: _bootstrapError!, appName: 'eBank');
+      return BootstrapErrorPage(
+        error: _bootstrapError!,
+        appName: brandAppName,
+      );
     }
 
     if (_bootstrapNeedsEnrollment) {
@@ -132,7 +136,7 @@ class _EBankAppState extends State<EBankApp> {
     }
 
     if (_runtimeContext == null) {
-      return const BootstrapLoaderPage(appName: 'eBank');
+      return const BootstrapLoaderPage(appName: brandAppName);
     }
 
     return EBankContextProvider(
@@ -199,4 +203,3 @@ class _EBankAppState extends State<EBankApp> {
     return null;
   }
 }
-

@@ -64,6 +64,7 @@ if [ "$$INFRA_UP" != "yes" ]; then \
 fi
 endef
 .PHONY: help build run start test test-integration lint pub-get format format-check check clean \
+	brand-android brand-check build-apk build-aab sign-prep test-android install-android \
 	$(PROFILED:%=%-release) $(PROFILED:%=%-debug)
 
 help: ## Show this help
@@ -115,10 +116,93 @@ format-check: ## dart format --set-exit-if-changed
 
 check: lint test ## lint + tests
 
+# ── Android application (APP-1) ─────────────────────────────────────────────
+#
+# The application identifier, name, launcher icon and splash come from the
+# brand document (`brand/ebank.json`). `brand-android` renders every place the
+# identity is carried from that one document; the generated files are
+# committed, so a plain build never needs the script to have run.
+#
+# Two build types, one identity: `release` is signed from the environment
+# (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+# `ANDROID_KEY_PASSWORD`) and FAILS rather than shipping a debug-signed release
+# under a bank's application id. `sign-prep` decodes a base64 keystore into
+# `android/app/release.jks` (git-ignored) for the local path.
+brand-android: ## Re-render the Android identity from brand/ebank.json
+	@python3 tool/brand_identity.py
+
+brand-check: ## Fail when the Android identity has drifted from the brand document
+	@set -e; \
+	before=$$(git status --porcelain -- android lib/brand_identity.g.dart pubspec.yaml); \
+	python3 tool/brand_identity.py >/dev/null; \
+	after=$$(git status --porcelain -- android lib/brand_identity.g.dart pubspec.yaml); \
+	if [ "$$before" != "$$after" ]; then \
+		echo "ERROR: the Android identity drifted from brand/ebank.json - run make brand-android and commit" >&2; \
+		exit 1; \
+	fi; \
+	echo "brand identity in sync with brand/ebank.json"
+
+sign-prep: ## Decode ANDROID_KEYSTORE_BASE64 into android/app/release.jks
+	@test -n "$$ANDROID_KEYSTORE_BASE64" || { \
+		echo "ERROR: ANDROID_KEYSTORE_BASE64 is unset - release signing is deployment data, never committed" >&2; \
+		exit 1; \
+	}
+	@printf '%s' "$$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+	@chmod 600 android/app/release.jks
+	@echo "→ wrote android/app/release.jks (git-ignored)"
+
+build-apk: ## Android debug APK (installable on a device; same application id)
+	@test -f "$(ROOT_ENV)" && set -a && . "$(ROOT_ENV)" && set +a || true; \
+	flutter build apk --debug --build-name=$$(cat VERSION 2>/dev/null || echo 1.0.0)
+
+build-aab: ## Android release App Bundle (needs the signing environment)
+	@test -n "$$ANDROID_KEYSTORE_PATH$$ANDROID_KEYSTORE_FILE" || { \
+		echo "ERROR: no release keystore - set ANDROID_KEYSTORE_PATH (or run make sign-prep with ANDROID_KEYSTORE_BASE64)" >&2; \
+		echo "       A release build is never signed with the debug key." >&2; \
+		exit 1; \
+	}
+	@set -a; [ -f "$(ROOT_ENV)" ] && . "$(ROOT_ENV)"; set +a; \
+	flutter build appbundle --release --build-name=$$(cat VERSION 2>/dev/null || echo 1.0.0)
+
+install-android: ## Install the debug APK on the attached device
+	@command -v adb >/dev/null 2>&1 || { echo "ERROR: adb not found in PATH (Android SDK platform-tools)" >&2; exit 1; }
+	@flutter install -d $$(adb devices | awk 'NR>1 && $$2=="device" {print $$1; exit}')
+
+# The device harness. The MECHANICS (device discovery, reachability, port
+# forward, runner resolution, artefacts) live in the shared engine
+# (`@sentin8/e2e-engine/android`); this target is the app's own leg of it, run
+# by the e2e suites through `scripts/android-e2e.mjs` in `bank8-e2e` and
+# `loon8-e2e`. Driving it directly needs an instance origin:
+#
+#   make test-android E2E_APP_ORIGIN=https://<instance-host>
+#
+# `E2E_ANDROID_DRIVER=integration` runs the legacy widget-tree leg.
+test-android: ## Android device harness (Patrol by default; E2E_APP_ORIGIN required)
+	@test -n "$(E2E_APP_ORIGIN)" || { \
+		echo "ERROR: E2E_APP_ORIGIN is unset - the instance origin is deployment data, never hardcoded" >&2; \
+		exit 1; \
+	}
+	@command -v patrol >/dev/null 2>&1 || { \
+		echo "ERROR: patrol CLI not found (dart pub global activate patrol_cli)" >&2; \
+		exit 1; \
+	}
+	@set -a; [ -f "$(ROOT_ENV)" ] && . "$(ROOT_ENV)"; set +a; \
+	if [ "$${E2E_ANDROID_DRIVER:-patrol}" = "integration" ]; then \
+		flutter test integration_test/e2e_android_test.dart -d $$(adb devices | awk 'NR>1 && $$2=="device" {print $$1; exit}') \
+			--dart-define=E2E_APP_ORIGIN=$(E2E_APP_ORIGIN) \
+			$${E2E_EXPECT_REACHABLE:+--dart-define=E2E_EXPECT_REACHABLE=1}; \
+	else \
+		patrol test -t patrol_test/e2e_android_test.dart \
+			-d $$(adb devices | awk 'NR>1 && $$2=="device" {print $$1; exit}') \
+			--dart-define=E2E_APP_ORIGIN=$(E2E_APP_ORIGIN) \
+			$${E2E_EXPECT_REACHABLE:+--dart-define=E2E_EXPECT_REACHABLE=1}; \
+	fi
+
 clean: ## flutter clean
 	@flutter clean
 	@rm -rf build/
 	@rm -rf .run .run/logs .tmp
+	@rm -f android/app/release.jks
 # Profile wrappers — make foo-release == RELEASE=--release make foo (§4.5).
 $(PROFILED:%=%-release):
 	@$(MAKE) --no-print-directory RELEASE=--release $(patsubst %-release,%,$@)

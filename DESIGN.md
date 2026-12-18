@@ -93,6 +93,83 @@ sequenceDiagram
     note over P,L: retry with same idempotency_key is safe (201/200 replay) - 4xx surfaces inline
 ```
 
+### The Android application (APP-1)
+
+One application source serves the browser and Android. There is no separate
+mobile repository and no per-tenant build flavour: the identity an install
+carries is **brand data**, and the tenant origin is discovered at first run
+(runtime enrollment), so one artifact serves every customer.
+
+**The brand document is the identity.** `brand/ebank.json` names the
+application identifier, the display name, the colours, the splash colour and
+the icon raster. `tool/brand_identity.py` (`make brand-android`) renders that
+one document into every place the identity is carried, and the generated files
+are committed so a plain build never depends on the script:
+
+| Place | What it carries |
+|---|---|
+| `android/brand.properties` | the application id and name, read by `android/app/build.gradle.kts` |
+| `lib/brand_identity.g.dart` | the same values for Dart: the app name, and the deep-link scheme (which IS the application id) |
+| `res/values/brand.xml`, `res/values-night/brand.xml` | `@string/app_name` and the brand colours |
+| `res/mipmap-*` + `res/mipmap-anydpi-v26` | the launcher icon (legacy raster and adaptive icon) |
+| `res/drawable*/launch_background.xml`, `res/drawable-nodpi/ic_splash_mark.png`, `res/values-v31/styles.xml` | the splash: the brand colour with the centred mark, on the API 26-30 window path and the Android 12+ SplashScreen API |
+| `pubspec.yaml` (Patrol block) | the package the harness installs and drives |
+
+`make brand-check` fails when the committed files have drifted from the
+document, and `test/brand_identity_test.dart` asserts the same agreement from
+the app's own suite.
+
+**The manifest takes the name and the scheme from the brand**, never a literal:
+`android:label="@string/app_name"` and the handoff intent filter's scheme is
+`${applicationId}`. A brand change therefore moves the label, the launcher
+icon, the splash, the Gradle application id, the Kotlin package (unchanged -
+`namespace`), the Dart handoff scheme and the BFF's
+`SENTIN8_BFF_NATIVE_APP_SCHEME` together, or the drift check fails. The BFF
+redirects to `{scheme}:/oauth2redirect` and the app accepts exactly the scheme
+it was installed under.
+
+**Two build types, one identity, signing from the environment.** `debug` and
+`release` share the application id on purpose: the handoff scheme IS the id,
+so a debug suffix would leave a debug build unable to complete sign-in against
+the instance the release build uses. `release` is signed from
+`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`; with no keystore configured the signing config is left
+absent, so `flutter build appbundle --release` fails at the signing step rather
+than shipping a debug-signed artifact under a bank's application id. No
+keystore, password or store listing is ever committed (`android/app/release.jks`
+and `android/key.properties` are git-ignored; `make sign-prep` decodes a
+base64 keystore into the git-ignored path for a local build).
+
+**No tenant data is compiled in.** Runtime enrollment means the artifact is
+tenant-agnostic: no hostname, no OAuth client id, no org name appears in the
+manifest, the resources or the brand document. The app boots to the enrollment
+screen when it holds no origin (fail closed) and reads its brand from the
+runtime context once enrolled - the launcher icon and splash are the only brand
+surface a build fixes, and they come from the brand document rather than from
+any tenant row.
+
+| Target | What it does |
+|---|---|
+| `make brand-android` | re-render the Android identity from `brand/ebank.json` |
+| `make brand-check` | fail when the committed identity has drifted from the document |
+| `make build-apk` | Android debug APK (same application id as release) |
+| `make build-aab` | Android release App Bundle; refuses without a release keystore |
+| `make sign-prep` | decode `ANDROID_KEYSTORE_BASE64` into the git-ignored `android/app/release.jks` |
+| `make install-android` | install the debug APK on the attached device |
+| `make test-android` | the device harness: Patrol (`E2E_ANDROID_DRIVER=integration` for the legacy widget-tree leg) against `E2E_APP_ORIGIN` |
+
+**The device harness** is the app's own leg of the shared Android harness
+(`@sentin8/e2e-engine/android`, which supplies device discovery and boot proof,
+device-side reachability, the loopback port forward, runner resolution and the
+always-on screenshot + logcat artefacts). The suites drive it through
+`scripts/android-e2e.mjs` in `bank8-e2e` and `loon8-e2e`; `make test-android`
+runs the same targets directly and requires `E2E_APP_ORIGIN` because the
+instance origin is deployment data, never hardcoded. Patrol is the default
+runner because it reaches native surfaces the widget tree cannot see (the
+system back gesture, the notification shade, permission dialogs, the launcher);
+the instrumentation entry point is `patrol_test/e2e_android_test.dart`, built
+on `MainActivityTest` in the app's namespace.
+
 ## 3. Data Model
 
 eBank persists **no tables of its own**. It is a presentation layer over

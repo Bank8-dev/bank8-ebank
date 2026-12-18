@@ -45,9 +45,16 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:path_provider/path_provider.dart';
 import 'package:pointycastle/export.dart' as pc;
 
-/// Scheme registered in AndroidManifest.xml. MUST match the BFF's redirect
-/// (`handlers.rs`, the `com.bank8.ebank:/oauth2redirect` location).
-const handoffScheme = 'com.bank8.ebank';
+import 'brand_identity.g.dart';
+
+/// Scheme registered in AndroidManifest.xml (`${applicationId}`, which is the
+/// brand's application identifier). MUST match the BFF's redirect
+/// (`SENTIN8_BFF_NATIVE_APP_SCHEME`, the same identifier).
+///
+/// Read from the GENERATED identity (`brand_identity.g.dart`, rendered from
+/// `brand/ebank.json`) so a brand change moves the manifest, the BFF value and
+/// this constant together.
+const handoffScheme = brandHandoffScheme;
 const handoffPath = '/oauth2redirect';
 
 /// Result of a completed handoff.
@@ -143,8 +150,7 @@ class DeviceKey {
     return rnd;
   }
 
-  static pc.ECPrivateKey _fromD(BigInt d) =>
-      pc.ECPrivateKey(d, _curve());
+  static pc.ECPrivateKey _fromD(BigInt d) => pc.ECPrivateKey(d, _curve());
 
   /// SEC1-uncompressed public key (65 bytes, `04 || X || Y`).
   ///
@@ -175,8 +181,9 @@ class DeviceKey {
   /// The BFF accepts DER or raw (it tries `from_der` then `from_slice`); DER is
   /// what every other implementation emits, so DER is what we send.
   Uint8List sign(Uint8List message) {
-    final signer = pc.ECDSASigner(pc.SHA256Digest(), pc.HMac(pc.SHA256Digest(), 64))
-      ..init(true, pc.PrivateKeyParameter<pc.ECPrivateKey>(_private));
+    final signer =
+        pc.ECDSASigner(pc.SHA256Digest(), pc.HMac(pc.SHA256Digest(), 64))
+          ..init(true, pc.PrivateKeyParameter<pc.ECPrivateKey>(_private));
     final sig = signer.generateSignature(message) as pc.ECSignature;
 
     final body = <int>[..._derInteger(sig.r), ..._derInteger(sig.s)];

@@ -27,3 +27,7 @@ ios/.symlinks/
 # E2E_APP_ORIGIN and tokens the run used.
 **/test_bundle.dart
 .patrol.env
+
+# Release signing material (APP-1) - never commit a keystore
+android/app/release.jks
+android/key.properties

@@ -57,6 +57,7 @@
 | Statements | Document access | Statements download through short-lived signed URLs only. |
 | Open banking (customer) | Consent control | The customer can list every active data-sharing consent and revoke any of them instantly. |
 | Open banking (staff) | Provider administration | Staff manage the provider profile, review registered external recipients, and monitor consent activity. |
+| Channel | Android application | The same customer journeys run on Android as in the browser; the install identity (name, icon, splash) is the brand's, the tenant origin is enrolled at first run, and one build serves every customer. |
 | Admin | Product lifecycle | Staff activate/deactivate ledger products and override default parameters per environment; every change is audited upstream. |
 
 ## 4. Business Events (Outbound)

@@ -52,8 +52,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final svc = widget.appContext.services;
     if (svc == null) return null;
     final res = await svc.ledger.get('/v1/accounts');
-    final data = res.data;
-    final rows = data is List ? data : (data is Map ? data['data'] : null);
+    // ApiResponse.data is a decoded JSON map; the account rows live under
+    // `data`, and a bare list is also accepted.
+    final rows = res.data?['data'];
     if (rows is! List) return null;
     for (final row in rows.whereType<Map<String, dynamic>>()) {
       final id = row['customer_id']?.toString();

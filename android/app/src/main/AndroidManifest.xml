@@ -18,7 +18,7 @@
     <!-- allowBackup=false with explicit data extraction rules: a bank app must
          not leak the session credential into a cloud backup (APP-8). -->
     <application
-        android:label="ebank"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"
@@ -59,7 +59,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="com.bank8.ebank"/>
+                <data android:scheme="${applicationId}"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

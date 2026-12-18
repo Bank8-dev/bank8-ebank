@@ -17,10 +17,14 @@
 
 import 'package:flutter/services.dart';
 
+import 'brand_identity.g.dart';
+
 /// How long the app may sit in the background before it locks again.
 const Duration defaultLockAfter = Duration(seconds: 60);
 
-const MethodChannel _channel = MethodChannel('com.bank8.ebank/secure');
+// Namespaced by the brand application id (APP-1), the same value the
+// manifest registers and the native activity builds from `packageName`.
+const MethodChannel _channel = MethodChannel('$brandApplicationId/secure');
 
 /// Whether the native side can show a biometric prompt.
 Future<bool> biometricAvailable() async {
