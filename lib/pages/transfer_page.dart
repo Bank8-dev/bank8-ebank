@@ -75,9 +75,57 @@ class _TransferPageState extends State<TransferPage> {
       // posting via Ledger. Payments instructions are for external payments
       // (SEPA, SWIFT, card) that need routing and orchestration; internal
       // transfers go directly to the ledger.
+      //
+      // The amount is a decimal string in major units (never a float, never
+      // minor units): the ledger books what the customer typed. The currency
+      // is the SOURCE account's own - a transfer between two accounts is in
+      // the account's currency, never a hardcoded one.
       final idempotencyKey = 'tf-${DateTime.now().millisecondsSinceEpoch}';
-      final amountMajor = double.tryParse(_amountController.text) ?? 0;
-      final amountMinor = (amountMajor * 100).round().toString();
+      final rawAmount = _amountController.text.trim().replaceAll(',', '');
+      final parsedAmount = double.tryParse(rawAmount);
+      if (parsedAmount == null || parsedAmount <= 0) {
+        if (mounted) {
+          setState(() => _submitting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Enter a positive amount')),
+          );
+        }
+        return;
+      }
+      final amountText = rawAmount.contains('.') ? rawAmount : '$rawAmount.00';
+      Map<String, dynamic>? lookup(String? id) {
+        for (final a in _accounts) {
+          final account = a as Map<String, dynamic>;
+          if (account['id'] == id) return account;
+        }
+        return null;
+      }
+
+      final fromDenom = lookup(_fromAccount)?['denomination'] as String? ?? '';
+      final toDenom = lookup(_toAccount)?['denomination'] as String? ?? '';
+      if (fromDenom.isEmpty) {
+        if (mounted) {
+          setState(() => _submitting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('The source account names no currency')),
+          );
+        }
+        return;
+      }
+      if (toDenom.isNotEmpty && toDenom != fromDenom) {
+        // A transfer between two accounts is in one currency; a conversion is
+        // not something a plain transfer invents.
+        if (mounted) {
+          setState(() => _submitting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text(
+                    'These accounts are in different currencies ($fromDenom and $toDenom)')),
+          );
+        }
+        return;
+      }
 
       final response = await widget.appContext.services!.ledger.post(
         '/v1/postings',
@@ -90,8 +138,8 @@ class _TransferPageState extends State<TransferPage> {
               'instruction_type': 'transfer',
               'debit_account': _fromAccount,
               'credit_account': _toAccount,
-              'amount': amountMinor,
-              'denomination': 'CAD',
+              'amount': amountText,
+              'denomination': fromDenom,
               'description': 'Transfer via eBank',
             }
           ],
@@ -151,6 +199,17 @@ class _TransferPageState extends State<TransferPage> {
         Text('· $denom', style: Sentin8Text.labelSmall),
       ],
     );
+  }
+
+  /// The selected source account's currency, for the amount field's prefix.
+  String get _sourceCurrency {
+    for (final a in _accounts) {
+      final account = a as Map<String, dynamic>;
+      if (account['id'] == _fromAccount) {
+        return account['denomination'] as String? ?? '';
+      }
+    }
+    return '';
   }
 
   /// Pretty-print a product type into a human-readable account name.
@@ -232,9 +291,9 @@ class _TransferPageState extends State<TransferPage> {
                     controller: _amountController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: '0.00',
-                      prefixText: '\$ ',
+                      prefixText: '$_sourceCurrency ',
                     ),
                   ),
                   const SizedBox(height: Sentin8Spacing.lg),
