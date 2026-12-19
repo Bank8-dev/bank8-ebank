@@ -25,8 +25,10 @@ import io.flutter.plugin.common.MethodChannel
 /// pretending the UI was the lock.
 class MainActivity : FlutterActivity() {
     // Namespaced by the application id (brand data, APP-1): the Dart side
-    // builds the same name from `brandApplicationId`.
-    private val channelName = "$packageName/secure"
+    // builds the same name from `brandApplicationId`. Read lazily:
+    // `Context.packageName` is only available once the activity is attached,
+    // and a property initialiser runs before that.
+    private val channelName by lazy { "$packageName/secure" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
