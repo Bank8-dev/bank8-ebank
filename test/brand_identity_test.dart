@@ -120,12 +120,24 @@ void main() {
 
     test('no tenant hostname is compiled into the Android target', () {
       // Runtime enrollment (D6): one artifact serves every tenant, so the
-      // Android resources and the manifest carry no hostname.
-      final manifest = _read('android/app/src/main/AndroidManifest.xml');
-      expect(manifest, isNot(contains('loon8')));
+      // Android resources and the manifest carry no hostname and no tenant
+      // brand name from any specific deployment. Comments and the XML
+      // namespace are not destinations, so they are stripped before the
+      // search.
+      final manifest = _read('android/app/src/main/AndroidManifest.xml')
+          .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '')
+          .replaceAll(RegExp(r'xmlns:android="[^"]*"'), '');
+      expect(manifest, isNot(contains('http://')));
+      expect(manifest, isNot(contains('https://')));
       expect(manifest, isNot(contains('.sentin8.')));
       final brand = _brand();
       expect(brand.toString(), isNot(contains('.sentin8.')));
+      // The brand document names the generic app's own identity only: a
+      // single dotted application id, not a tenant host.
+      expect(
+        brand['application_id'],
+        matches(RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$')),
+      );
     });
   });
 }

@@ -161,9 +161,9 @@ any tenant row.
 **The device harness** is the app's own leg of the shared Android harness
 (`@sentin8/e2e-engine/android`, which supplies device discovery and boot proof,
 device-side reachability, the loopback port forward, runner resolution and the
-always-on screenshot + logcat artefacts). The suites drive it through
-`scripts/android-e2e.mjs` in `bank8-e2e` and `loon8-e2e`; `make test-android`
-runs the same targets directly and requires `E2E_APP_ORIGIN` because the
+always-on screenshot + logcat artefacts). A consuming suite drives it
+through its own `scripts/android-e2e.mjs`; `make test-android` runs the same
+targets directly and requires `E2E_APP_ORIGIN` because the
 instance origin is deployment data, never hardcoded. Patrol is the default
 runner because it reaches native surfaces the widget tree cannot see (the
 system back gesture, the notification shade, permission dialogs, the launcher);

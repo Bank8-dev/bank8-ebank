@@ -170,9 +170,9 @@ install-android: ## Install the debug APK on the attached device
 
 # The device harness. The MECHANICS (device discovery, reachability, port
 # forward, runner resolution, artefacts) live in the shared engine
-# (`@sentin8/e2e-engine/android`); this target is the app's own leg of it, run
-# by the e2e suites through `scripts/android-e2e.mjs` in `bank8-e2e` and
-# `loon8-e2e`. Driving it directly needs an instance origin:
+# (`@sentin8/e2e-engine/android`); this target is the app's own leg of it. A
+# consuming e2e suite drives it through its own `scripts/android-e2e.mjs`.
+# Driving it directly needs an instance origin:
 #
 #   make test-android E2E_APP_ORIGIN=https://<instance-host>
 #
