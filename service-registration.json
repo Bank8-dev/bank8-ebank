@@ -9,6 +9,7 @@
         "app_name": "Bank8:eBank",
         "app_slug": "bank8-ebank",
         "description": "Digital banking with current accounts, savings, loans, credit cards, mortgages, and FDX Data Provider capability.",
+        "native_app_scheme": "com.bank8.ebank",
         "backend_url": "http://localhost:3005",
         "supports_dcr": true,
         "visibility": "public",

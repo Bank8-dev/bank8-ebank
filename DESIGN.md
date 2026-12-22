@@ -123,10 +123,11 @@ the app's own suite.
 `android:label="@string/app_name"` and the handoff intent filter's scheme is
 `${applicationId}`. A brand change therefore moves the label, the launcher
 icon, the splash, the Gradle application id, the Kotlin package (unchanged -
-`namespace`), the Dart handoff scheme and the BFF's
-`SENTIN8_BFF_NATIVE_APP_SCHEME` together, or the drift check fails. The BFF
-redirects to `{scheme}:/oauth2redirect` and the app accepts exactly the scheme
-it was installed under.
+`namespace`), the Dart handoff scheme and the listing's `native_app_scheme`
+together, or the drift check fails. The listing's scheme is copied to each
+installed instance (`sys.app_instances.native_app_scheme`), and the BFF
+redirects that instance's handoff to `{scheme}:/oauth2redirect`; the app
+accepts exactly the scheme it was installed under.
 
 **Two build types, one identity, signing from the environment.** `debug` and
 `release` share the application id on purpose: the handoff scheme IS the id,
