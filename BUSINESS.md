@@ -59,6 +59,7 @@
 | Open banking (staff) | Provider administration | Staff manage the provider profile, review registered external recipients, and monitor consent activity. |
 | Channel | Android application | The same customer journeys run on Android as in the browser; the install identity (name, icon, splash) is the brand's, the tenant origin is enrolled at first run, and one build serves every customer. |
 | Admin | Product lifecycle | Staff activate/deactivate ledger products and override default parameters per environment; every change is audited upstream. |
+| Identity | Brand surface | The sidebar shows the tenant's logo beside the app's own name (never the tenant's name), collapses to an icon rail (preference persisted through the platform seam), and pins the signed-in user menu with sign-out. |
 
 ## 4. Business Events (Outbound)
 

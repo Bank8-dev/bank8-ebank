@@ -191,3 +191,28 @@ Future<StatementSaveResult> saveStatementFile({
     );
   }
 }
+
+// ── Sidebar rail preference ──────────────────────────────────────────────
+//
+// Whether the customer left the sidebar collapsed. A presentation preference
+// only (no tenant or credential data), stored in the browser's local storage
+// so the rail keeps its state across reloads.
+const _railKey = 'ebank.rail.collapsed';
+
+/// Read the persisted sidebar-collapsed preference (false when unset).
+Future<bool> loadSidebarCollapsed() async {
+  try {
+    return web.window.localStorage.getItem(_railKey) == 'true';
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Persist the sidebar-collapsed preference.
+Future<void> saveSidebarCollapsed(bool collapsed) async {
+  try {
+    web.window.localStorage.setItem(_railKey, collapsed.toString());
+  } catch (_) {
+    // Storage unavailable - the in-memory state still applies this session.
+  }
+}

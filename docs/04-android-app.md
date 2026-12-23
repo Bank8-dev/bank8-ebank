@@ -239,7 +239,7 @@ Replace with a breakpoint split:
 | Width | Shell |
 |---|---|
 | `< 720` | `Scaffold(appBar: AppBar(title, actions: [bell]), drawer: Drawer(nav), bottomNavigationBar: NavigationBar(4 primary))` |
-| `≥ 720` | current sidebar layout, unchanged |
+| `≥ 720` | the sidebar (240px extended, collapsible to a 72px icon rail; the collapse preference persists through the platform seam) |
 
 Primary bottom-nav items: Dashboard, Accounts, Transfers, Messages. Everything
 else (Products, Statements, Open banking, Admin) lives in the drawer. Do not put

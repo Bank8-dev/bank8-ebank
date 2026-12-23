@@ -509,3 +509,34 @@ Future<StatementSaveResult> saveStatementFile({
     );
   }
 }
+
+// ── Sidebar rail preference ──────────────────────────────────────────────
+//
+// Whether the customer left the sidebar collapsed. A presentation preference
+// only (no tenant or credential data), stored in the app-private support dir
+// beside the savings goals so the rail keeps its state across launches.
+const _railFileName = 'sidebar_collapsed.txt';
+
+/// Read the persisted sidebar-collapsed preference (false when unset).
+Future<bool> loadSidebarCollapsed() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/$_railFileName');
+    if (!await file.exists()) return false;
+    return (await file.readAsString()).trim() == 'true';
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Persist the sidebar-collapsed preference.
+Future<void> saveSidebarCollapsed(bool collapsed) async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$_railFileName');
+    await file.writeAsString(collapsed.toString());
+  } catch (_) {
+    // Storage unavailable - the in-memory state still applies this session.
+  }
+}

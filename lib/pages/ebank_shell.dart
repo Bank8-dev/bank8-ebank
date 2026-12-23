@@ -48,10 +48,20 @@ class _EBankShellState extends State<EBankShell> {
   String _currentRoute = '/';
   NotificationSseClient? _sseClient;
 
+  // Collapsible left rail (extended with labels vs. icons-only). The
+  // preference persists through the platform seam so web (localStorage) and
+  // native (support-dir file) each keep it across restarts.
+  bool _railCollapsed = false;
+
   @override
   void initState() {
     super.initState();
     _currentRoute = currentRoute();
+    loadSidebarCollapsed().then((collapsed) {
+      if (mounted && collapsed != _railCollapsed) {
+        setState(() => _railCollapsed = collapsed);
+      }
+    });
     // Browser back/forward. Native returns null - the platform back gesture is
     // handled by PopScope, and there is no URL hash to re-read.
     browserBackEvents?.listen((_) {
@@ -61,6 +71,11 @@ class _EBankShellState extends State<EBankShell> {
         });
       }
     });
+  }
+
+  void _toggleRail() {
+    setState(() => _railCollapsed = !_railCollapsed);
+    saveSidebarCollapsed(_railCollapsed);
   }
 
   void _navigate(String route) {
@@ -205,20 +220,24 @@ class _EBankShellState extends State<EBankShell> {
     final shell = Scaffold(
       appBar: compact
           ? AppBar(
-              title: Text(appContext.runtimeContext.displayName,
+              title: Text(appContext.runtimeContext.appName.isNotEmpty
+                  ? appContext.runtimeContext.appName
+                  : 'Bank8:eBank',
                   style: Sentin8Text.headlineMedium),
               backgroundColor: Sentin8Colors.surface,
               foregroundColor: Sentin8Colors.textPrimary,
               elevation: 0,
             )
           : null,
-      drawer:
-          compact ? Drawer(child: _buildSidebar(appContext, isAdmin)) : null,
+      drawer: compact
+          ? Drawer(
+              child: _buildSidebar(appContext, isAdmin, collapsible: false))
+          : null,
       body: compact
           ? content
           : Row(
               children: [
-                _buildSidebar(appContext, isAdmin),
+                _buildSidebar(appContext, isAdmin, collapsible: true),
                 VerticalDivider(width: 1, color: Sentin8Colors.border),
                 // Each page returns its own Scaffold and owns its own
                 // scrolling, so it must receive a BOUNDED height. Wrapping it
@@ -243,11 +262,18 @@ class _EBankShellState extends State<EBankShell> {
     );
   }
 
-  Widget _buildSidebar(EBankContext appContext, bool isAdmin) {
-    final appName = appContext.runtimeContext.displayName;
-    final logoUrl = appContext.runtimeContext.logoIconUrl.isNotEmpty
-        ? appContext.runtimeContext.logoIconUrl
-        : appContext.runtimeContext.logoUrl;
+  Widget _buildSidebar(
+    EBankContext appContext,
+    bool isAdmin, {
+    bool collapsible = false,
+  }) {
+    // The brand header shows the APP's own name beside the tenant's logo -
+    // the tenant is represented by the logo alone, never by its name.
+    final appName = appContext.runtimeContext.appName.isNotEmpty
+        ? appContext.runtimeContext.appName
+        : 'Bank8:eBank';
+    final logoUrl = appContext.runtimeContext.brandLogoUrl;
+    final collapsed = collapsible && _railCollapsed;
     // Material, not Container: the navigation items are ListTiles, and a
     // ListTile paints its background and ink splash on its nearest Material
     // ancestor. A `Container(color:)` in between renders a ColoredBox that
@@ -256,39 +282,26 @@ class _EBankShellState extends State<EBankShell> {
     // dashboard with an error box - the signed-in home never rendered.
     return Material(
       color: Sentin8Colors.surface,
-      child: SizedBox(
-        width: 240,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: collapsed ? 72 : 240,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(Sentin8Spacing.lg),
-              child: Row(
-                children: [
-                  if (logoUrl.isNotEmpty)
-                    networkLogo(
-                      logoUrl,
-                      size: 28,
-                      fallbackWidget: const Icon(Icons.account_balance,
-                          color: Sentin8Colors.primary, size: 28),
-                    )
-                  else
-                    const Icon(Icons.account_balance,
-                        color: Sentin8Colors.primary, size: 28),
-                  const SizedBox(width: Sentin8Spacing.sm),
-                  Expanded(
-                    child: Text(appName,
-                        style: Sentin8Text.headlineMedium,
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                ],
-              ),
+            SidebarBrand(
+              logoUrl: logoUrl,
+              appName: appName,
+              fallbackIcon: Icons.account_balance,
+              collapsed: collapsed,
+              onToggle: collapsible ? _toggleRail : null,
             ),
             const Divider(),
-            // Notification bell with unread badge.
+            // Notification bell with unread badge. In the collapsed rail the
+            // label is dropped and the badge remains on the icon.
             if (_sseClient != null)
               _NotificationBell(
                 unreadCount: _sseClient!.unreadCount,
                 onTap: () => _navigate('/messages'),
+                collapsed: collapsed,
               ),
             // Nav list scrolls if it overflows the viewport; the user
             // menu below stays pinned to the bottom.
@@ -302,6 +315,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.account_balance_wallet_outlined,
@@ -309,6 +323,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/accounts',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.person_add_alt_outlined,
@@ -316,6 +331,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/onboarding',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.category_outlined,
@@ -323,6 +339,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/products',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.swap_horiz,
@@ -330,6 +347,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/transfers',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.payments_outlined,
@@ -337,6 +355,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/payments',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.request_quote_outlined,
@@ -344,6 +363,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/lending',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.receipt_long_outlined,
@@ -351,6 +371,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/my-loans',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.credit_card_outlined,
@@ -358,6 +379,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/cards',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     // The card product section: visible only when a
                     // composed credit provider is present for this
@@ -372,6 +394,7 @@ class _EBankShellState extends State<EBankShell> {
                         route: '/credit-line',
                         current: _currentRoute,
                         onTap: _navigate,
+                        collapsed: collapsed,
                       ),
                       _NavItem(
                         icon: Icons.credit_score_outlined,
@@ -379,6 +402,7 @@ class _EBankShellState extends State<EBankShell> {
                         route: '/card',
                         current: _currentRoute,
                         onTap: _navigate,
+                        collapsed: collapsed,
                       ),
                     ],
                     _NavItem(
@@ -387,6 +411,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/savings',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.description_outlined,
@@ -394,6 +419,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/statements',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.shield_outlined,
@@ -401,6 +427,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/open-banking/consents',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     _NavItem(
                       icon: Icons.mail_outline,
@@ -408,6 +435,7 @@ class _EBankShellState extends State<EBankShell> {
                       route: '/messages',
                       current: _currentRoute,
                       onTap: _navigate,
+                      collapsed: collapsed,
                     ),
                     if (isAdmin) ...[
                       const Divider(),
@@ -417,6 +445,7 @@ class _EBankShellState extends State<EBankShell> {
                         route: '/admin',
                         current: _currentRoute,
                         onTap: _navigate,
+                        collapsed: collapsed,
                       ),
                       _NavItem(
                         icon: Icons.category_outlined,
@@ -424,6 +453,7 @@ class _EBankShellState extends State<EBankShell> {
                         route: '/admin/products',
                         current: _currentRoute,
                         onTap: _navigate,
+                        collapsed: collapsed,
                       ),
                       _NavItem(
                         icon: Icons.shield_outlined,
@@ -431,6 +461,7 @@ class _EBankShellState extends State<EBankShell> {
                         route: '/admin/open-banking',
                         current: _currentRoute,
                         onTap: _navigate,
+                        collapsed: collapsed,
                       ),
                     ],
                   ],
@@ -438,7 +469,7 @@ class _EBankShellState extends State<EBankShell> {
               ),
             ),
             const Divider(),
-            _UserMenu(appContext: appContext),
+            UserMenu(auth: appContext.auth, collapsed: collapsed),
           ],
         ),
       ),
@@ -478,41 +509,75 @@ class _EBankShellState extends State<EBankShell> {
 class _NotificationBell extends StatelessWidget {
   final int unreadCount;
   final VoidCallback onTap;
+  final bool collapsed;
 
-  const _NotificationBell({required this.unreadCount, required this.onTap});
+  const _NotificationBell({
+    required this.unreadCount,
+    required this.onTap,
+    this.collapsed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-            horizontal: Sentin8Spacing.lg, vertical: Sentin8Spacing.sm),
-        child: Row(
-          children: [
-            Icon(Icons.notifications_outlined,
-                color: Sentin8Colors.primary, size: 20),
-            const SizedBox(width: Sentin8Spacing.sm),
-            Text('Messages',
-                style: Sentin8Text.bodyMedium
-                    .copyWith(color: Sentin8Colors.primary)),
-            const Spacer(),
-            if (unreadCount > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Sentin8Colors.error,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  unreadCount > 99 ? '99+' : unreadCount.toString(),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600),
-                ),
+    final badge = unreadCount > 0
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: Sentin8Colors.error,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              unreadCount > 99 ? '99+' : unreadCount.toString(),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600),
+            ),
+          )
+        : null;
+    if (collapsed) {
+      return Semantics(
+        button: true,
+        label: 'Messages',
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Sentin8Spacing.sm),
+            child: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(Icons.notifications_outlined,
+                      color: Theme.of(context).colorScheme.primary, size: 22),
+                  if (badge != null)
+                    Positioned(top: -6, right: -10, child: badge),
+                ],
               ),
-          ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      button: true,
+      label: 'Messages',
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: Sentin8Spacing.lg, vertical: Sentin8Spacing.sm),
+          child: Row(
+            children: [
+              Icon(Icons.notifications_outlined,
+                  color: Theme.of(context).colorScheme.primary, size: 20),
+              const SizedBox(width: Sentin8Spacing.sm),
+              Text('Messages',
+                  style: Sentin8Text.bodyMedium
+                      .copyWith(color: Theme.of(context).colorScheme.primary)),
+              const Spacer(),
+              if (badge != null) badge,
+            ],
+          ),
         ),
       ),
     );
@@ -525,6 +590,7 @@ class _NavItem extends StatelessWidget {
   final String route;
   final String current;
   final ValueChanged<String> onTap;
+  final bool collapsed;
 
   const _NavItem({
     required this.icon,
@@ -532,55 +598,61 @@ class _NavItem extends StatelessWidget {
     required this.route,
     required this.current,
     required this.onTap,
+    this.collapsed = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isActive = current == route;
-    return ListTile(
-      leading: Icon(icon,
-          color:
-              isActive ? Sentin8Colors.primary : Sentin8Colors.textSecondary),
-      title: Text(
-        label,
-        style: TextStyle(
-          color: isActive ? Sentin8Colors.primary : Sentin8Colors.textPrimary,
-          fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+    final primary = Theme.of(context).colorScheme.primary;
+    if (collapsed) {
+      return Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
+        child: InkWell(
+          onTap: () => onTap(route),
+          child: Container(
+            height: 44,
+            alignment: Alignment.center,
+            decoration: isActive
+                ? BoxDecoration(
+                    color: primary.withValues(alpha: 0.08),
+                    border: Border(
+                      left: BorderSide(color: primary, width: 3),
+                    ),
+                  )
+                : null,
+            child: Tooltip(
+              message: label,
+              excludeFromSemantics: true,
+              child: Icon(
+                icon,
+                size: 22,
+                color: isActive ? primary : Sentin8Colors.textSecondary,
+              ),
+            ),
+          ),
         ),
-      ),
+      );
+    }
+    return Semantics(
+      button: true,
       selected: isActive,
-      selectedTileColor: Sentin8Colors.primary.withValues(alpha: 0.08),
-      onTap: () => onTap(route),
-    );
-  }
-}
-
-class _UserMenu extends StatelessWidget {
-  final EBankContext appContext;
-
-  const _UserMenu({required this.appContext});
-
-  @override
-  Widget build(BuildContext context) {
-    final user = appContext.auth.user;
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: Sentin8Colors.primary,
-        child: Text(
-          user?.displayName?.isNotEmpty == true
-              ? user!.displayName![0].toUpperCase()
-              : user?.email.isNotEmpty == true
-                  ? user!.email[0].toUpperCase()
-                  : '?',
-          style: const TextStyle(color: Colors.white),
+      label: label,
+      child: ListTile(
+        leading: Icon(icon,
+            color: isActive ? primary : Sentin8Colors.textSecondary),
+        title: Text(
+          label,
+          style: TextStyle(
+            color: isActive ? primary : Sentin8Colors.textPrimary,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+          ),
         ),
-      ),
-      title: Text(user?.displayName ?? user?.email ?? 'User',
-          style: Sentin8Text.bodyMedium),
-      trailing: IconButton(
-        icon: const Icon(Icons.logout, color: Sentin8Colors.textSecondary),
-        onPressed: () => appContext.auth.signOut(),
-        tooltip: 'Sign Out',
+        selected: isActive,
+        selectedTileColor: primary.withValues(alpha: 0.08),
+        onTap: () => onTap(route),
       ),
     );
   }

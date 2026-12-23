@@ -66,7 +66,10 @@ Components:
   the proxy clients (`AccountsHook`, `BalancesHook`, `TransactionsHook`,
   `PaymentsHook`, `PayeesHook`; FDX consents/providers/recipients).
 - **Shell + routing** (`ebank_shell.dart`) - hash routing, sidebar, and the
-  `NotificationSseClient` wiring (`/subscribe`, exponential reconnect).
+  `NotificationSseClient` wiring (`/subscribe`, exponential reconnect). The
+  sidebar carries the shared brand header (tenant logo + the app's own name)
+  and collapses to a 72px icon rail (preference persisted via the platform
+  seam); the signed-in user menu with sign-out stays pinned to the bottom.
 - **Admin surface** (`pages/admin/`) - instance dashboard, ledger product
   activation/override, FDX provider administration.
 
@@ -84,7 +87,9 @@ Components:
   safe by construction.
 - **Branding via `AppRuntimeContext`**: display-name fallback chain
   (instance → org → slug), primary/accent colors, logo URLs, theme mode -
-  applied through `sentin8ThemeForContext`.
+  applied through `sentin8ThemeForContext`. The sidebar brand header shows
+  the tenant logo (`brandLogoUrl`) beside the app's own name (`appName`),
+  never the tenant's display name.
 - **Brand identity document** (`brand/ebank.json`): the application
   identifier, name, colours, splash and icon raster. `tool/brand_identity.py`
   (`make brand-android`) renders that one document into the Gradle

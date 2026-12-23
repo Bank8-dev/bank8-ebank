@@ -46,6 +46,7 @@ graph TD
         CTX --> AUTH[AuthProvider - BFF session]
         CTX --> PROV[ensureLedgerCustomer provisioning]
         SHELL[ebank_shell - hash router + sidebar] --> PAGES[pages/*]
+        SHELL --> BRAND[SidebarBrand - tenant logo + app name, collapse toggle]
         SHELL --> SSE[NotificationSseClient /subscribe]
         PAGES --> HOOKS[hooks.dart + fdx_hooks.dart DataState adapters]
         HOOKS --> SVC
