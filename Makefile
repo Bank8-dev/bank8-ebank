@@ -201,7 +201,7 @@ test-android: ## Android device harness (Patrol by default; E2E_APP_ORIGIN requi
 clean: ## flutter clean
 	@flutter clean
 	@rm -rf build/
-	@rm -rf .run .run/logs .tmp
+	@rm -rf logs tmp .tmp
 	@rm -f android/app/release.jks
 # Profile wrappers — make foo-release == RELEASE=--release make foo (§4.5).
 $(PROFILED:%=%-release):
