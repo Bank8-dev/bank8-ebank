@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Safe external links (APP-6).
+// Safe external links.
 //
 // A message body can carry any text a sender chose to put there, and the app
 // turns URLs into tappable links. Handing that string straight to the OS

@@ -8,11 +8,11 @@ import 'package:flutter/material.dart';
 import '../app_context.dart';
 import '../theme.dart';
 
-/// Onboarding: the customer-facing half of account opening (APP-3).
+/// Onboarding: the customer-facing half of account opening.
 ///
 /// Three steps the customer can see: their details, the identity capture, and
 /// the outcome. The application is opened through compliance's onboarding
-/// contract (BRD-10); the page then shows the real state the application is in
+/// contract; the page then shows the real state the application is in
 /// - pending, referred (with our team) or approved (with the issued account).
 /// A pending or referred state is a real state, not an error, and the page
 /// says so in plain words.

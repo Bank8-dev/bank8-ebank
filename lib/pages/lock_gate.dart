@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import '../secure_unlock.dart';
 import '../theme.dart';
 
-/// Wraps the signed-in shell with the app lock (APP-8).
+/// Wraps the signed-in shell with the app lock.
 ///
 /// The app locks at start when the session was restored from disk (a
 /// credential at rest), and on resume after the configured background time.
@@ -126,6 +126,6 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
 }
 
 /// A small widget-level helper: whether the signed-in shell should be shown
-/// locked at first build when the session was restored from disk (APP-8).
+/// locked at first build when the session was restored from disk.
 bool shellStartsLocked({required bool sessionRestored}) =>
     shouldLockOnStart(sessionRestored: sessionRestored);

@@ -7,7 +7,7 @@
 #
 # Self-contained dev controls for THIS app. Sources the root .env for
 # fleet env, guarantees the dev infra, and uses an ABSOLUTE
-# Binary paths are enrollment-recorded (BINPATH-1: captain:binary:{service_type}).
+# Binary paths are enrollment-recorded (captain:binary:{service_type}).
 SHELL := /bin/bash
 
 APP_PORT := 3200
@@ -116,7 +116,7 @@ format-check: ## dart format --set-exit-if-changed
 
 check: lint test ## lint + tests
 
-# ── Android application (APP-1) ─────────────────────────────────────────────
+# ── Android application ─────────────────────────────────────────────
 #
 # The application identifier, name, launcher icon and splash come from the
 # brand document (`brand/ebank.json`). `brand-android` renders every place the

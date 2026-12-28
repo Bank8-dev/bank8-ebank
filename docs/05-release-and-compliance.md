@@ -31,7 +31,7 @@ four inputs (`flutter-version`, `sentin8-flutter-path`, `build-web`,
 | Clone `sentin8-flutter` at the pubspec path | — |
 | Flutter toolchain (`subosito/flutter-action`) | — |
 | `flutter pub get` | yes |
-| `flutter analyze` | **advisory** (CICD-5 will flip it) |
+| `flutter analyze` | **advisory** (will flip it) |
 | `dart format --set-exit-if-changed` | advisory |
 | `flutter test` (chrome or vm per input) | yes |
 | `flutter build web --no-tree-shake-icons` | yes when `build-web` |

@@ -29,7 +29,7 @@ class EBankServices {
   final BffApiClient lending;
 
   /// Compliance: the onboarding application, its identity check and the
-  /// operator's decision (BRD-10 / APP-3).
+  /// operator's decision.
   final BffApiClient compliance;
 
   /// The credit-decisioning service (generic credit-line contract): the

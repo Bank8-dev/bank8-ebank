@@ -363,12 +363,12 @@ class _CardActivityPageState extends State<CardActivityPage> {
   }
 }
 
-/// One purchase's detail: what funded it, in the customer's words (APP-5).
+/// One purchase's detail: what funded it, in the customer's words.
 ///
 /// The funding source is the credit engine's tranche key said plainly - the
 /// short-term allowance, or the line backed by the pledged assets - never the
 /// engine's internal key. No rate and no selling counterfactual is shown: a
-/// line carries no rate (TST-6), and a promise the engine does not serve is
+/// line carries no rate, and a promise the engine does not serve is
 /// worse than silence.
 class PurchaseDetailPage extends StatelessWidget {
   const PurchaseDetailPage({super.key, required this.draw});

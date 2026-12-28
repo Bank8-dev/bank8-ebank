@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Statement download and save (APP-6).
+// Statement download and save.
 //
 // A statement is fetched from a short-lived signed URL and SAVED TO THE
 // DEVICE, not shown as a URL in a snackbar. On the browser that means a

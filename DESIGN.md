@@ -94,7 +94,7 @@ sequenceDiagram
     note over P,L: retry with same idempotency_key is safe (201/200 replay) - 4xx surfaces inline
 ```
 
-### The Android application (APP-1)
+### The Android application
 
 One application source serves the browser and Android. There is no separate
 mobile repository and no per-tenant build flavour: the identity an install
@@ -193,7 +193,7 @@ service-owned and referenced by id:
 The client keeps only ephemeral UI state (form drafts, page navigation,
 current route). There is no local persistence beyond the browser session.
 
-### Statements and external links on mobile (APP-6)
+### Statements and external links on mobile
 
 **A statement download saves to the device.** The storage service issues a
 short-lived signed URL for the statement object, and the app fetches the bytes

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ebank/secure_unlock.dart';
 
 void main() {
-  group('app lock rules (APP-8)', () {
+  group('app lock rules', () {
     test('a short background never locks, a long one does', () {
       expect(shouldLockAfter(const Duration(seconds: 30)), isFalse);
       expect(shouldLockAfter(const Duration(seconds: 60)), isTrue);

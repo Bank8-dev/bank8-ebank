@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Spending summary by category, and savings goals (APP-9).
+// Spending summary by category, and savings goals.
 //
 // The pure half: a transaction's description is classified into a category,
 // and the debits are totalled per category. No I/O, no clock, no randomness -

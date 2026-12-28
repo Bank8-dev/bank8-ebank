@@ -415,7 +415,7 @@ String get platformLabel => Platform.isAndroid ? 'android' : 'ios';
 /// of this seam returns false; both halves must keep identical signatures.
 const bool isNativePlatform = true;
 
-/// File holding the customer's savings goals (APP-9).
+/// File holding the customer's savings goals.
 const _goalsFileName = 'savings_goals.json';
 
 /// Read the persisted savings goals (a JSON list), or an empty list when the
@@ -450,7 +450,7 @@ Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
   }
 }
 
-// ── Statement download and save (APP-6) ─────────────────────────────────────
+// ── Statement download and save ─────────────────────────────────────
 //
 // The statement bytes come from the short-lived signed URL the storage service
 // issues, and land in the customer's Downloads directory on the phone. The URL

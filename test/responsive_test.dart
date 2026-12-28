@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ebank/responsive.dart';
 
 void main() {
-  group('responsive layout rules (APP-7)', () {
+  group('responsive layout rules', () {
     test('a narrow viewport stacks a label/value row', () {
       expect(shouldStackRow(320, 1.0), isTrue);
       expect(shouldStackRow(419, 1.0), isTrue);

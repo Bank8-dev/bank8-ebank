@@ -144,7 +144,7 @@ Future<bool> saveSavingsGoals(List<Map<String, dynamic>> goals) async {
   }
 }
 
-// ── Statement download and save (APP-6) ─────────────────────────────────────
+// ── Statement download and save ─────────────────────────────────────
 
 /// Fetch the bytes behind a signed URL with the browser's fetch API.
 ///

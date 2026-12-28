@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ebank/spending_summary.dart';
 
 void main() {
-  group('spending by category (APP-9)', () {
+  group('spending by category', () {
     test('a description is classified by its words, not dropped', () {
       expect(categoryFor('Coffee shop'), 'Food & dining');
       expect(categoryFor('Hydro bill'), 'Home & bills');
@@ -50,7 +50,7 @@ void main() {
     });
   });
 
-  group('savings goals (APP-9)', () {
+  group('savings goals', () {
     test('a goal round-trips through JSON and a bad row is refused', () {
       const goal = SavingsGoal(name: 'Trip', target: 500);
       final back = SavingsGoal.fromJson(goal.toJson());

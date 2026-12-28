@@ -468,7 +468,7 @@ class _MessageBody extends StatelessWidget {
             color: Sentin8Colors.primary, decoration: TextDecoration.underline),
         recognizer: TapGestureRecognizer()
           ..onTap = () {
-            // APP-6: never hand the link straight to the OS. A message body is
+            // never hand the link straight to the OS. A message body is
             // untrusted text, so the destination is classified first (https
             // only, no credentials, a real host) and the customer is shown
             // where it leads before leaving the app.
@@ -634,7 +634,7 @@ class _CibaApprovalPanelState extends State<_CibaApprovalPanel> {
   }
 }
 
-// ── Safe external links (APP-6) ─────────────────────────────────────────────
+// ── Safe external links ─────────────────────────────────────────────
 
 /// Classify [url], show the customer where it leads, and open it only after
 /// they agree.

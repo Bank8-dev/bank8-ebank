@@ -252,7 +252,7 @@ class _EBankShellState extends State<EBankShell> {
               ],
             ),
     );
-    // APP-8: the signed-in shell sits behind the app lock. The lock prompts
+    // the signed-in shell sits behind the app lock. The lock prompts
     // with the platform biometric (device credential as the fallback) and
     // re-locks after the background timeout; "Sign in again" clears the
     // session rather than leaving a credential at rest.

@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Funding attribution for a purchase (APP-5).
+// Funding attribution for a purchase.
 //
 // The pure half: a draw's `tranche` key (what the credit engine's waterfall
 // picked) becomes the customer's words. No I/O, no clock.

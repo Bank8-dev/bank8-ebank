@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Statement download and save (APP-6). A statement is saved to the device, so
+// Statement download and save. A statement is saved to the device, so
 // the parts that decide WHAT is saved - the filename, the size guard, the
 // content sniff and the URL check - are checked here without a network.
 
@@ -19,7 +19,7 @@ Uint8List _bytes(String text) => Uint8List.fromList(utf8.encode(text));
 Uint8List _pdf() => Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
 
 void main() {
-  group('statement download (APP-6)', () {
+  group('statement download', () {
     test('a PDF response is a statement, a JSON envelope is not', () {
       expect(looksLikeStatement(_pdf(), 'application/pdf'), isTrue);
       expect(looksLikeStatement(_pdf(), null), isTrue);

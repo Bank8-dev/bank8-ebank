@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Responsive layout helpers (APP-7).
+// Responsive layout helpers.
 //
 // The shell already adapts its navigation (a drawer below the breakpoint); the
 // pages must reflow too. The layout rules are pure - a width and a text scale

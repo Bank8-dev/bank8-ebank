@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// The application identity is brand data (APP-1), and every place it is
+// The application identity is brand data, and every place it is
 // carried must agree with the brand document: the Dart constants, the Gradle
 // properties, the manifest scheme, the generated resource strings. A drift
 // here is a build that installs under one id and cannot sign in (the BFF
@@ -26,7 +26,7 @@ Map<String, dynamic> _brand() {
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {
-  group('brand identity (APP-1)', () {
+  group('brand identity', () {
     test('the brand document names a valid application identifier', () {
       final brand = _brand();
       expect(

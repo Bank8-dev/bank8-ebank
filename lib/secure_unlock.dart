@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the Bank8:EBank
 // SPDX-License-Identifier: Apache-2.0
 
-// Biometric unlock and session protection (APP-8).
+// Biometric unlock and session protection.
 //
 // The native activity shows the platform BiometricPrompt (with a device
 // credential fallback) and sets FLAG_SECURE so the app never appears in the
@@ -22,7 +22,7 @@ import 'brand_identity.g.dart';
 /// How long the app may sit in the background before it locks again.
 const Duration defaultLockAfter = Duration(seconds: 60);
 
-// Namespaced by the brand application id (APP-1), the same value the
+// Namespaced by the brand application id, the same value the
 // manifest registers and the native activity builds from `packageName`.
 const MethodChannel _channel = MethodChannel('$brandApplicationId/secure');
 

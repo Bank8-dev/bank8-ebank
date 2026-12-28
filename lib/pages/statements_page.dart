@@ -6,7 +6,7 @@
 // eBank statements page - statement list and download via Storage signed URLs.
 // Statements - list and download via BFF → Storage signed URLs.
 //
-// APP-6: the download SAVES THE STATEMENT TO THE DEVICE. The signed URL is an
+// the download SAVES THE STATEMENT TO THE DEVICE. The signed URL is an
 // address on the customer's network; handing it to the customer in a snackbar
 // is not a download - it is a link they would have to copy somewhere else.
 // The bytes are fetched here and handed to the platform seam, which writes the

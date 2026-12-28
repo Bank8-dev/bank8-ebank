@@ -495,6 +495,6 @@ Behavioural changes worth calling out:
    this programme); needs a device test if eTeller/Dash are ever ported.
 3. `sdui_file_picker_io.dart` returns `null` — SDUI uploads do not work on native.
    Acceptable today (no app needs it) but it is a known gap, not a solution.
-4. CI has no job running these gates yet (that is PB-4 / MOB-7).
+4. CI has no job running these gates yet (that is).
 5. `flutter build apk` has **not** been attempted - there is no `android/` folder
    in `bank8-ebank` yet (that is WS4). The VM gate is the proxy for it.
